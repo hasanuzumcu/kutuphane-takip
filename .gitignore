@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Node / React
+node_modules/
+dist/
+build/
+
+# Gizli bilgiler ve ortam degiskenleri
+.env
+.env.local
+appsettings.Development.json
+
+# macOS ve IDE
+.DS_Store
+.vscode/
