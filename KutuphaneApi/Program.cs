@@ -13,6 +13,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Redis Onbellek (Cache-Aside icin)
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+    options.InstanceName = "Kutuphane_";
+});
+
 builder.Services.AddScoped<JwtService>();
 
 // React frontend icin CORS izni

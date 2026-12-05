@@ -1,9 +1,11 @@
+using System.Text.Json;
 using KutuphaneApi.Data;
 using KutuphaneApi.DTOs;
 using KutuphaneApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace KutuphaneApi.Controllers;
 
@@ -12,10 +14,47 @@ namespace KutuphaneApi.Controllers;
 public class KitaplarController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IDistributedCache _cache;
+    public const string EnCokOkunanlarCacheKey = "en_cok_okunan_kitaplar";
 
-    public KitaplarController(AppDbContext context)
+    public KitaplarController(AppDbContext context, IDistributedCache cache)
     {
         _context = context;
+        _cache = cache;
+    }
+
+    // Ek Ozellik: Redis Cache-Aside ile en cok okunan kitaplar
+    [HttpGet("en-cok-okunanlar")]
+    public async Task<IActionResult> EnCokOkunanlar()
+    {
+        var cachedData = await _cache.GetStringAsync(EnCokOkunanlarCacheKey);
+        if (!string.IsNullOrEmpty(cachedData))
+        {
+            var onbellekten = JsonSerializer.Deserialize<object>(cachedData);
+            return Ok(new { kaynak = "Redis", veriler = onbellekten });
+        }
+
+        var enCokOkunanlar = await _context.Kitaplar
+            .Include(k => k.Yazar)
+            .Select(k => new
+            {
+                k.Id,
+                k.Baslik,
+                k.Kategori,
+                YazarAdi = k.Yazar != null ? k.Yazar.AdSoyad : "",
+                OduncSayisi = k.OduncKayitlari.Count
+            })
+            .OrderByDescending(k => k.OduncSayisi)
+            .Take(5)
+            .ToListAsync();
+
+        var json = JsonSerializer.Serialize(enCokOkunanlar);
+        await _cache.SetStringAsync(EnCokOkunanlarCacheKey, json, new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+        });
+
+        return Ok(new { kaynak = "Veritabani", veriler = enCokOkunanlar });
     }
 
     // Arama, filtreleme ve sayfalama destekli ana liste
@@ -179,6 +218,7 @@ public class KitaplarController : ControllerBase
 
         _context.Kitaplar.Remove(kitap);
         await _context.SaveChangesAsync();
+        await _cache.RemoveAsync(EnCokOkunanlarCacheKey);
         return NoContent();
     }
 }

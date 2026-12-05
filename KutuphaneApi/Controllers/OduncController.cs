@@ -5,6 +5,7 @@ using KutuphaneApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace KutuphaneApi.Controllers;
 
@@ -14,13 +15,14 @@ namespace KutuphaneApi.Controllers;
 public class OduncController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IDistributedCache _cache;
 
-    public OduncController(AppDbContext context)
+    public OduncController(AppDbContext context, IDistributedCache cache)
     {
         _context = context;
+        _cache = cache;
     }
 
-    // Admin tum kayitlari, Uye yalnizca kendi kayitlarini gorur
     [HttpGet]
     public async Task<IActionResult> Listele()
     {
@@ -84,6 +86,9 @@ public class OduncController : ControllerBase
 
         _context.OduncKayitlari.Add(kayit);
         await _context.SaveChangesAsync();
+
+        // En cok okunanlar degistigi icin Redis onbellegini temizle
+        await _cache.RemoveAsync(KitaplarController.EnCokOkunanlarCacheKey);
 
         return Created("", new
         {
