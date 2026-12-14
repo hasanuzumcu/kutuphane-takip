@@ -1,43 +1,129 @@
 # Kütüphane Ödünç Takip Sistemi
 
-ASP.NET Core 9 Web API, PostgreSQL, Redis, xUnit ve React (Vite) kullanılarak geliştirilmiş tam yığın (full-stack) kütüphane yönetim ve ödünç takip uygulaması.
+Web Programlama BMB315 dersi kapsamında geliştirilen, tam yığın (full-stack) **Kütüphane Ödünç Takip ve Sosyal Okuma Platformu**.
+
+- **Öğrenci:** Hasan Üzümcü
+- **Öğrenci No:** 1240606058
+- **Ders:** BMB315
+
+---
+## Özellikler
+
+### Temel Özellikler
+- **Katalog Yönetimi:** Kitap ve yazar ekleme, düzenleme, arama, kategoriye ve stok durumuna göre filtreleme, sayfalama (pagination).
+- **Ödünç ve İade Takibi:** 14 günlük ödünç alma, iade etme, otomatik stok güncelleme, geciken ve son 2 güne giren kitaplar için renkli durum rozetleri ile **Gecikenler** filtresi.
+- **Kimlik Doğrulama ve Yetkilendirme:** BCrypt ile hash'lenmiş şifreler, JWT tabanlı oturum yönetimi ve `Admin` / `Uye` rol bazlı erişim kontrolü.
+- **Atanan Ek Özellik — Redis Önbellek (Cache-Aside):** En çok okunan kitaplar listesi `IDistributedCache` üzerinden Redis'te önbelleğe alınır. İlk istekte veritabanından çekilip Redis'e yazılır (*Cache Miss*), sonraki isteklerde doğrudan Redis'ten döner (*Cache Hit*). Yeni bir kitap ödünç alındığında ilgili önbellek anahtarı temizlenerek (*Cache Invalidation*) verinin güncel kalması sağlanır.
+
+### Ek Geliştirmeler
+- **Sosyal Akış:** Üyelerin kitaplarla ilgili gönderi paylaşabildiği, tek seferlik beğeni ve yorum yapabildiği akış ekranı.
+- **Okuma Rafları ve Yıllık Hedef:** *Okuyacaklarım*, *Şu An Okuyorum* ve *Okudum* rafları ile profil sayfasında yıllık okuma hedefi ilerleme çubuğu.
+- **Kitap Puanlama ve İnceleme:** 1–5 yıldız değerlendirme, dinamik ortalama puan hesaplama ve okur yorumları.
+- **Admin İstatistik Paneli (`/admin`):** Toplam kitap, üye ve inceleme özet kartları, kategori dağılımı, en yüksek puanlı ve en çok okunan kitap listeleri.
+- **Koyu Mod Desteği:** Tüm sayfalarda tutarlı açık/koyu tema geçişi.
+
+---
 
 ## Kullanılan Teknolojiler
-- **Backend:** ASP.NET Core 9 Web API, Entity Framework Core, BCrypt.Net, JWT Authentication
-- **Veritabanı & Önbellek:** PostgreSQL 16 (Docker), Redis 7 (Docker — Cache-Aside)
-- **Test:** xUnit, EF Core InMemory (6 otomatik test)
-- **Frontend:** React 19, Vite, React Router, Axios
+
+| Katman | Teknoloji |
+| :--- | :--- |
+| **Ön Yüz (Frontend)** | React (Vite), React Router, Axios, CSS3 (Responsive & Koyu Mod) |
+| **Arka Yüz (Backend)** | ASP.NET Core 9 Web API, Entity Framework Core |
+| **Veritabanı** | PostgreSQL 16 (Docker `pgdata` volume ile kalıcı) |
+| **Önbellek (Cache)** | Redis 7 (Docker, Cache-Aside deseni) |
+| **Güvenlik** | JWT (JSON Web Token), BCrypt.Net, EF Core Parametreli Sorgular |
+| **Test** | xUnit, EF Core InMemory (6 otomatik birim testi) |
+
+---
 
 ## Kurulum ve Çalıştırma
 
-### 1. Veritabanı ve Redis (Docker)
+### Gereksinimler
+- [.NET 9 SDK](https://dotnet.microsoft.com/)
+- [Node.js (v18+)](https://nodejs.org/)
+- [Docker Desktop](https://www.docker.com/) (PostgreSQL ve Redis için)
+
+### 1. Veritabanı ve Redis Konteynerlerini Başlatma
+Proje ana klasöründe Docker servislerini ayağa kaldırın:
+
 ```bash
 docker compose up -d
 ```
 
-### 2. Backend API ve Migration
+*(PostgreSQL `5432`, Redis `6379` portunda çalışır.)*
+
+### 2. Backend (ASP.NET Core Web API) Kurulumu
+
 ```bash
-dotnet ef database update --project KutuphaneApi
-dotnet run --project KutuphaneApi --urls "http://localhost:5000"
+cd KutuphaneApi
+dotnet ef database update
+dotnet run --urls http://localhost:5000
 ```
 
-### 3. Frontend (React)
+API varsayılan olarak `http://localhost:5000` adresinde çalışacaktır.
+
+### 3. Frontend (React + Vite) Kurulumu
+Yeni bir terminal sekmesinde:
+
 ```bash
 cd kutuphane-client
 npm install
 npm run dev
 ```
-Uygulama `http://localhost:5173` adresinde açılır. Sisteme kayıt olan ilk kullanıcı otomatik olarak `Admin`, sonraki kullanıcılar `Uye` rolünü alır.
 
-## Otomatik Testler
+Uygulama tarayıcıda `http://localhost:5173` adresinde açılacaktır.
+
+---
+
+## Otomatik Testlerin Çalıştırılması
+
+Projede kimlik doğrulama, arama/sayfalama, ödünç stok kontrolü ve Redis Cache-Aside davranışını doğrulayan **6 adet xUnit testi** bulunmaktadır. Çalıştırmak için proje ana klasöründe:
+
 ```bash
-dotnet test KutuphaneApi.Tests
+dotnet test KutuphaneApi.Tests/KutuphaneApi.Tests.csproj
 ```
-Auth (BCrypt/JWT), kitap arama/sayfalama, ödünç stok kontrolü ve Redis cache-aside senaryolarını kapsayan 6 xUnit testi içerir.
 
-## Temel API Uç Noktaları
-- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- `GET/POST/PUT/DELETE /api/yazarlar`
-- `GET/POST/PUT/DELETE /api/kitaplar` (arama, kategori, stok filtresi ve sayfalama destekli)
-- `GET /api/kitaplar/en-cok-okunanlar` (Redis Cache-Aside + 5 dk TTL + Cache Invalidation)
-- `GET/POST /api/odunc`, `PATCH /api/odunc/{id}/iade`
+---
+
+## Örnek Kullanıcı Bilgileri
+
+Sisteme ilk kayıt olan kullanıcı otomatik olarak **Admin** rolü alır. Test için kullanabileceğiniz örnek hesaplar:
+
+| Rol | E-posta | Şifre |
+| :--- | :--- | :--- |
+| **Admin** | `admin@kutuphane.com` | `123456` |
+| **Üye** | `uye@kutuphane.com` | `123456` |
+
+*(Not: Giriş ekranından yeni kullanıcı kaydı oluşturarak da sistemi test edebilirsiniz.)*
+
+---
+
+## Ekran Görüntüleri
+
+1. **Giriş ve Katalog Ekranı**
+   ![Katalog Ekranı](docs/screenshots/katalog.png)
+
+2. **Kitap Detay, Okuma Rafları ve Puanlama**
+   ![Kitap Detay](docs/screenshots/kitap-detay.png)
+
+3. **Ödünç Takibi ve Geciken İade Rozetleri**
+   ![Ödünç Takibi](docs/screenshots/odunc-takibi.png)
+
+4. **Sosyal Akış ve Profil**
+   ![Sosyal Akış](docs/screenshots/sosyal-akis.png)
+
+5. **Admin İstatistik Paneli**
+   ![Admin Paneli](docs/screenshots/admin-panel.png)
+
+---
+
+## Yapay Zekâ Aracı Kullanım Açıklaması
+
+Bu projenin geliştirme sürecinde **Gemini** yapay zekâ asistanından aşağıdaki konularda destek alınmıştır:
+- ASP.NET Core Web API, Entity Framework Core ve Redis Cache-Aside mimarisinin yapılandırılması,
+- Hata ayıklama (PostgreSQL/EF Core sorgu çeviri hataları, rota ve HTTP durum kodu düzenlemeleri),
+- Arayüz bileşenlerinin (Sosyal Akış, Admin İstatistik Paneli, Okuma Rafları) responsive ve koyu mod uyumlu olarak tasarlanması,
+- xUnit test senaryolarının ve `README.md` dokümantasyonunun hazırlanması.
+
+Üretilen tüm kodlar yerel ortamda çalıştırılarak test edilmiş, veritabanı ve API davranışları manuel olarak ve otomatik testlerle doğrulanmıştır.
