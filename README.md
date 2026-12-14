@@ -118,7 +118,7 @@ Sisteme ilk kayıt olan kullanıcı otomatik olarak **Admin** rolü alır. Test 
 
 ---
 
-## Yapay Zekâ Aracı Kullanım Açıklaması
+## Yapay Zeka Aracı Kullanım Açıklaması
 
 Bu projenin geliştirme sürecinde **Gemini** yapay zekâ asistanından aşağıdaki konularda destek alınmıştır:
 - ASP.NET Core Web API, Entity Framework Core ve Redis Cache-Aside mimarisinin yapılandırılması,
