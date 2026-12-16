@@ -2,10 +2,6 @@
 
 Web Programlama BMB315 dersi kapsamında geliştirilen, tam yığın (full-stack) **Kütüphane Ödünç Takip ve Sosyal Okuma Platformu**.
 
-- **Öğrenci:** Hasan Üzümcü
-- **Öğrenci No:** 1240606058
-- **Ders:** BMB315
-
 ---
 ## Özellikler
 
