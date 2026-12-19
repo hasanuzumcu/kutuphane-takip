@@ -52,6 +52,14 @@ export default function App() {
               }
             />
             <Route
+              path="/uye/:id"
+              element={
+                <PrivateRoute>
+                  <ProfilPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
               path="/kitap-ekle"
               element={
                 <PrivateRoute adminOnly>

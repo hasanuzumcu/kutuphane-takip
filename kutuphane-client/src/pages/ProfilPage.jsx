@@ -1,30 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const AVATAR_RENKLERI = [
-  { ad: 'Koyu Fuşya', kod: '#8c1d4f' },
-  { ad: 'Petrol Yeşili', kod: '#06282d' },
-  { ad: 'Zümrüt', kod: '#14532d' },
-  { ad: 'Bordo', kod: '#7f1d1d' },
-  { ad: 'Gece Mavisi', kod: '#1e3a5f' },
-  { ad: 'Kehribar', kod: '#92400e' },
-];
-
-const AVATAR_IKONLARI = [
-  { ad: 'Baş Harfler', deger: '' },
-  { ad: 'Kitap', deger: '📚' },
-  { ad: 'Baykuş', deger: '🦉' },
-  { ad: 'Dolma Kalem', deger: '✒️' },
-  { ad: 'Yaprak', deger: '🌿' },
-  { ad: 'Yıldız', deger: '⭐' },
+  { ad: 'Bordo', kod: '#7c233a' },
+  { ad: 'Cilt Yeşili', kod: '#182926' },
+  { ad: 'Orman', kod: '#234232' },
+  { ad: 'Kiremit', kod: '#7f2d24' },
+  { ad: 'Lacivert', kod: '#1e324a' },
+  { ad: 'Toprak', kod: '#7a4b25' },
 ];
 
 const FLAIRLER = [
-  { id: 'Tavsiye', ad: 'Tavsiye', bg: 'rgba(21, 128, 61, 0.16)', renk: '#15803d', border: 'rgba(21, 128, 61, 0.35)' },
-  { id: 'Gündelik', ad: 'Gündelik', bg: 'rgba(14, 116, 144, 0.16)', renk: '#0e7490', border: 'rgba(14, 116, 144, 0.35)' },
-  { id: 'Soru-Cevap', ad: 'Soru-Cevap', bg: 'rgba(180, 83, 9, 0.16)', renk: '#b45309', border: 'rgba(180, 83, 9, 0.35)' },
+  { id: 'Tavsiye', ad: 'Tavsiye' },
+  { id: 'Gündelik', ad: 'Gündelik' },
+  { id: 'Soru-Cevap', ad: 'Soru-Cevap' },
 ];
 
 const gorselOptimizeEt = (file, maxWidth, quality = 0.8) =>
@@ -49,39 +41,71 @@ const gorselOptimizeEt = (file, maxWidth, quality = 0.8) =>
   });
 
 export default function ProfilPage() {
+  const { id: paramId } = useParams();
   const { user, token, login } = useAuth();
   const { toastGoster } = useToast();
-  const storageKey = `profil_ayar_${user?.email || 'varsayilan'}`;
-  const postsKey = `profil_gonderiler_${user?.email || 'varsayilan'}`;
+
+  const hedefUyeId = paramId ? Number(paramId) : user?.id;
+  const kendiProfilim = !paramId || Number(paramId) === user?.id;
 
   const avatarInputRef = useRef(null);
   const headerInputRef = useRef(null);
 
-  // Profil Ayarları & Modal
+  const [profilBilgi, setProfilBilgi] = useState(null);
+  const [gonderiler, setGonderiler] = useState([]);
+  const [yukleniyor, setYukleniyor] = useState(true);
+
+  const storageKey = `profil_ayar_${user?.email || 'varsayilan'}`;
   const [duzenleAcik, setDuzenleAcik] = useState(false);
   const [kullaniciAdiInput, setKullaniciAdiInput] = useState(user?.kullaniciAdi || '');
   const [kullaniciAdiYukleniyor, setKullaniciAdiYukleniyor] = useState(false);
-  const [avatarRenk, setAvatarRenk] = useState('#8c1d4f');
+
+  const [avatarRenk, setAvatarRenk] = useState('#7c233a');
   const [avatarIkon, setAvatarIkon] = useState('');
   const [avatarFoto, setAvatarFoto] = useState('');
   const [headerFoto, setHeaderFoto] = useState('');
   const [biyografi, setBiyografi] = useState('');
   const [favoriTur, setFavoriTur] = useState('Roman');
   const [okumaHedefi, setOkumaHedefi] = useState(12);
-  const [okunanSayisi, setOkunanSayisi] = useState(0);
 
-  // Gönderi (Twitter Akışı) State'leri
-  const [gonderiler, setGonderiler] = useState([]);
   const [yeniMetin, setYeniMetin] = useState('');
   const [seciliFlair, setSeciliFlair] = useState('Tavsiye');
   const [ilgiliKitap, setIlgiliKitap] = useState('');
   const [filtreFlair, setFiltreFlair] = useState('Tümü');
+  const [yorumMetinleri, setYorumMetinleri] = useState({});
+  const [acikYorumlar, setAcikYorumlar] = useState({});
+
+  const profilVerisiniGetir = async () => {
+    if (!hedefUyeId) return;
+    setYukleniyor(true);
+    try {
+      const res = await api.get(`/gonderi/profil/${hedefUyeId}`);
+      const p = res.data.profil;
+      setProfilBilgi(p);
+      setGonderiler(res.data.gonderiler || []);
+
+      setAvatarRenk(p.avatarRenk || '#7c233a');
+      setAvatarIkon(p.avatarIkon || '');
+      setAvatarFoto(p.avatarFoto || '');
+      setHeaderFoto(p.headerFoto || '');
+      setBiyografi(p.biyografi || '');
+      setFavoriTur(p.favoriTur || 'Roman');
+      setOkumaHedefi(p.okumaHedefi || 12);
+    } catch {
+      toastGoster('Profil bilgileri yüklenemedi.', 'error');
+    } finally {
+      setYukleniyor(false);
+    }
+  };
+
+  useEffect(() => {
+    profilVerisiniGetir();
+  }, [hedefUyeId]);
 
   useEffect(() => {
     setKullaniciAdiInput(user?.kullaniciAdi || '');
   }, [user?.kullaniciAdi]);
 
-  // Modal açıkken arka plan kaydırmasını kilitle ve ESC ile kapat
   useEffect(() => {
     if (!duzenleAcik) return;
     const eskiOverflow = document.body.style.overflow;
@@ -98,52 +122,18 @@ export default function ProfilPage() {
     };
   }, [duzenleAcik]);
 
-  useEffect(() => {
-    const kayitli = localStorage.getItem(storageKey);
-    if (kayitli) {
-      try {
-        const veri = JSON.parse(kayitli);
-        if (veri.avatarRenk) setAvatarRenk(veri.avatarRenk);
-        if (veri.avatarIkon !== undefined) setAvatarIkon(veri.avatarIkon);
-        if (veri.avatarFoto !== undefined) setAvatarFoto(veri.avatarFoto);
-        if (veri.headerFoto !== undefined) setHeaderFoto(veri.headerFoto);
-        if (veri.biyografi !== undefined) setBiyografi(veri.biyografi);
-        if (veri.favoriTur) setFavoriTur(veri.favoriTur);
-        if (veri.okumaHedefi) setOkumaHedefi(veri.okumaHedefi);
-      } catch {
-        // Bozuk kayıt varsa varsayılanlarla devam et
-      }
-    }
-
-    const kayitliGonderiler = localStorage.getItem(postsKey);
-    if (kayitliGonderiler) {
-      try {
-        setGonderiler(JSON.parse(kayitliGonderiler));
-      } catch {
-        setGonderiler([]);
-      }
-    }
-  }, [storageKey, postsKey]);
-
-  useEffect(() => {
-    api.get('/odunc')
-      .then((res) => {
-        const liste = res.data || [];
-        const benimKayitlar = user?.rol === 'Admin'
-          ? liste.filter((k) => k.uyeAdSoyad === user.adSoyad)
-          : liste;
-        setOkunanSayisi(benimKayitlar.length);
-      })
-      .catch(() => {});
-  }, [user]);
-
-  const ayarlariDepola = (guncelAyar) => {
+  const ayarlariDepola = async (guncelAyar) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(guncelAyar));
-      window.dispatchEvent(new Event('profilGuncellendi'));
+      await api.put('/gonderi/profil-ayarlari', guncelAyar);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(guncelAyar));
+        window.dispatchEvent(new Event('profilGuncellendi'));
+      } catch {
+        // localStorage kotası dolarsa sorun etme
+      }
       return true;
     } catch {
-      toastGoster('Görsel boyutu çok büyük, lütfen daha küçük bir dosya seçin.', 'error');
+      toastGoster('Profil ayarları sunucuya kaydedilemedi.', 'error');
       return false;
     }
   };
@@ -164,6 +154,7 @@ export default function ProfilPage() {
       }
       setKullaniciAdiInput(res.data?.uye?.kullaniciAdi || temiz);
       toastGoster(res.data?.mesaj || 'Kullanıcı adınız güncellendi.', 'success');
+      await profilVerisiniGetir();
     } catch (err) {
       toastGoster(err.response?.data?.mesaj || 'Kullanıcı adı güncellenemedi.', 'error');
     } finally {
@@ -173,17 +164,13 @@ export default function ProfilPage() {
 
   const handleAvatarDosyaSec = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toastGoster('Lütfen geçerli bir görsel dosyası seçin.', 'error');
-      return;
-    }
+    if (!file || !file.type.startsWith('image/')) return;
     try {
-      const base64 = await gorselOptimizeEt(file, 320, 0.82);
+      const base64 = await gorselOptimizeEt(file, 320, 0.8);
       setAvatarFoto(base64);
-      const ok = ayarlariDepola({
+      const ok = await ayarlariDepola({
         avatarRenk,
-        avatarIkon,
+        avatarIkon: '',
         avatarFoto: base64,
         headerFoto,
         biyografi: biyografi.trim(),
@@ -198,17 +185,13 @@ export default function ProfilPage() {
 
   const handleHeaderDosyaSec = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toastGoster('Lütfen geçerli bir görsel dosyası seçin.', 'error');
-      return;
-    }
+    if (!file || !file.type.startsWith('image/')) return;
     try {
-      const base64 = await gorselOptimizeEt(file, 1200, 0.78);
+      const base64 = await gorselOptimizeEt(file, 1400, 0.75);
       setHeaderFoto(base64);
-      const ok = ayarlariDepola({
+      const ok = await ayarlariDepola({
         avatarRenk,
-        avatarIkon,
+        avatarIkon: '',
         avatarFoto,
         headerFoto: base64,
         biyografi: biyografi.trim(),
@@ -221,11 +204,11 @@ export default function ProfilPage() {
     }
   };
 
-  const handleKaydet = (e) => {
+  const handleKaydet = async (e) => {
     e.preventDefault();
-    const ok = ayarlariDepola({
+    const ok = await ayarlariDepola({
       avatarRenk,
-      avatarIkon,
+      avatarIkon: '',
       avatarFoto,
       headerFoto,
       biyografi: biyografi.trim(),
@@ -233,12 +216,42 @@ export default function ProfilPage() {
       okumaHedefi: Math.max(1, Number(okumaHedefi) || 12),
     });
     if (ok) {
-      toastGoster('Profil ayarlarınız başarıyla kaydedildi.', 'success');
+      toastGoster('Profil ayarlarınız kaydedildi.', 'success');
       setDuzenleAcik(false);
     }
   };
 
-  const handleGonderiEkle = (e) => {
+  const handleArkadasEkle = async () => {
+    try {
+      const res = await api.post(`/arkadas/istek/${profilBilgi.id}`);
+      toastGoster(res.data.mesaj || 'Arkadaşlık isteği gönderildi.', 'success');
+      await profilVerisiniGetir();
+    } catch (err) {
+      toastGoster(err.response?.data?.mesaj || 'İstek gönderilemedi.', 'error');
+    }
+  };
+
+  const handleIstekKabul = async () => {
+    try {
+      const res = await api.patch(`/arkadas/istek/${profilBilgi.arkadaslikId}/kabul`);
+      toastGoster(res.data.mesaj || 'Arkadaşlık isteği kabul edildi.', 'success');
+      await profilVerisiniGetir();
+    } catch (err) {
+      toastGoster(err.response?.data?.mesaj || 'İşlem başarısız.', 'error');
+    }
+  };
+
+  const handleArkadasSil = async (mesaj) => {
+    try {
+      await api.delete(`/arkadas/${profilBilgi.arkadaslikId}`);
+      toastGoster(mesaj, 'info');
+      await profilVerisiniGetir();
+    } catch (err) {
+      toastGoster(err.response?.data?.mesaj || 'İşlem başarısız.', 'error');
+    }
+  };
+
+  const handleGonderiEkle = async (e) => {
     e.preventDefault();
     const temizMetin = yeniMetin.trim();
     if (!temizMetin) {
@@ -246,43 +259,56 @@ export default function ProfilPage() {
       return;
     }
 
-    const yeniGonderi = {
-      id: Date.now(),
-      metin: temizMetin,
-      flair: seciliFlair,
-      kitap: ilgiliKitap.trim(),
-      tarih: new Date().toISOString(),
-      begeni: 0,
-      begenildi: false,
-    };
-
-    const guncelListe = [yeniGonderi, ...gonderiler];
-    setGonderiler(guncelListe);
-    localStorage.setItem(postsKey, JSON.stringify(guncelListe));
-    setYeniMetin('');
-    setIlgiliKitap('');
-    toastGoster('Düşünceniz profilinizde paylaşıldı.', 'success');
+    try {
+      await api.post('/gonderi', {
+        metin: temizMetin,
+        flair: seciliFlair,
+        ilgiliKitap: ilgiliKitap.trim() || null,
+      });
+      setYeniMetin('');
+      setIlgiliKitap('');
+      toastGoster('Düşünceniz paylaşıldı.', 'success');
+      await profilVerisiniGetir();
+    } catch (err) {
+      toastGoster(err.response?.data?.mesaj || 'Gönderi paylaşılamadı.', 'error');
+    }
   };
 
-  const handleBegeni = (id) => {
-    const guncelListe = gonderiler.map((g) => {
-      if (g.id !== id) return g;
-      const yeniDurum = !g.begenildi;
-      return {
-        ...g,
-        begenildi: yeniDurum,
-        begeni: yeniDurum ? (g.begeni || 0) + 1 : Math.max(0, (g.begeni || 1) - 1),
-      };
-    });
-    setGonderiler(guncelListe);
-    localStorage.setItem(postsKey, JSON.stringify(guncelListe));
+  const handleBegeni = async (gonderiId) => {
+    try {
+      const res = await api.post(`/gonderi/${gonderiId}/begen`);
+      setGonderiler((prev) =>
+        prev.map((g) => (g.id === gonderiId ? { ...g, begeniSayisi: res.data.begeniSayisi } : g))
+      );
+    } catch {
+      toastGoster('Beğeni kaydedilemedi.', 'error');
+    }
   };
 
-  const handleGonderiSil = (id) => {
-    const guncelListe = gonderiler.filter((g) => g.id !== id);
-    setGonderiler(guncelListe);
-    localStorage.setItem(postsKey, JSON.stringify(guncelListe));
-    toastGoster('Gönderi silindi.', 'info');
+  const handleGonderiSil = async (gonderiId) => {
+    try {
+      await api.delete(`/gonderi/${gonderiId}`);
+      toastGoster('Gönderi silindi.', 'info');
+      setGonderiler((prev) => prev.filter((g) => g.id !== gonderiId));
+    } catch {
+      toastGoster('Gönderi silinemedi.', 'error');
+    }
+  };
+
+  const handleYorumEkle = async (e, gonderiId) => {
+    e.preventDefault();
+    const metin = (yorumMetinleri[gonderiId] || '').trim();
+    if (!metin) return;
+
+    try {
+      await api.post(`/gonderi/${gonderiId}/yorum`, { metin });
+      setYorumMetinleri((prev) => ({ ...prev, [gonderiId]: '' }));
+      setAcikYorumlar((prev) => ({ ...prev, [gonderiId]: true }));
+      toastGoster('Yorumunuz eklendi.', 'success');
+      await profilVerisiniGetir();
+    } catch (err) {
+      toastGoster(err.response?.data?.mesaj || 'Yorum eklenemedi.', 'error');
+    }
   };
 
   const basHarfler = (adSoyad) => {
@@ -295,9 +321,23 @@ export default function ProfilPage() {
       .join('');
   };
 
-  const flairStilGetir = (flairAd) =>
-    FLAIRLER.find((f) => f.id === flairAd) || FLAIRLER[0];
+  if (yukleniyor && !profilBilgi) {
+    return (
+      <main className="container" style={{ maxWidth: '860px' }}>
+        <div className="card" style={{ color: 'var(--muted)' }}>Profil yükleniyor...</div>
+      </main>
+    );
+  }
 
+  if (!profilBilgi) {
+    return (
+      <main className="container" style={{ maxWidth: '860px' }}>
+        <div className="card" style={{ color: 'var(--muted)' }}>Kullanıcı bulunamadı.</div>
+      </main>
+    );
+  }
+
+  const okunanSayisi = profilBilgi.oduncSayisi || 0;
   const yuzde = Math.min(100, Math.round((okunanSayisi / Math.max(1, okumaHedefi)) * 100));
   const filtrelenmisGonderiler =
     filtreFlair === 'Tümü'
@@ -305,162 +345,198 @@ export default function ProfilPage() {
       : gonderiler.filter((g) => g.flair === filtreFlair);
 
   return (
-    <main className="container" style={{ maxWidth: '860px', display: 'grid', gap: '1.75rem' }}>
-      {/* Gizli Dosya Seçiciler */}
-      <input
-        ref={avatarInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={handleAvatarDosyaSec}
-      />
-      <input
-        ref={headerInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={handleHeaderDosyaSec}
-      />
+    <div>
+      {kendiProfilim && (
+        <>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={handleAvatarDosyaSec}
+          />
+          <input
+            ref={headerInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={handleHeaderDosyaSec}
+          />
+        </>
+      )}
 
-      {/* Twitter Tarzı Profil Kartı */}
-      <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      {/* TAM GENİŞLİKLİ EDİTORYAL PROFİL HEADER */}
+      <section className="profile-hero-wrapper">
         <div
+          className="profile-banner-full"
           style={{
-            height: '200px',
-            position: 'relative',
             background: headerFoto
               ? `url(${headerFoto}) center/cover no-repeat`
-              : `linear-gradient(135deg, #06282d 0%, ${avatarRenk} 100%)`,
+              : avatarRenk,
           }}
         >
-          <button
-            type="button"
-            onClick={() => headerInputRef.current?.click()}
-            style={{
-              position: 'absolute',
-              right: '1rem',
-              bottom: '1rem',
-              background: 'rgba(6, 40, 45, 0.78)',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.3)',
-              borderRadius: '999px',
-              padding: '0.45rem 0.95rem',
-              fontSize: '0.86rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backdropFilter: 'blur(4px)',
-            }}
-          >
-            📷 Kapak Fotoğrafı Değiştir
-          </button>
+          {kendiProfilim && (
+            <button
+              type="button"
+              onClick={() => headerInputRef.current?.click()}
+              style={{
+                position: 'absolute',
+                right: '1.5rem',
+                bottom: '1.15rem',
+                background: 'rgba(20, 19, 17, 0.72)',
+                color: '#fcfbf8',
+                border: '1px solid rgba(252, 251, 248, 0.25)',
+                borderRadius: '6px',
+                padding: '0.45rem 0.9rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Kapak Görselini Değiştir
+            </button>
+          )}
         </div>
 
-        <div style={{ padding: '0 2rem 2rem' }}>
+        <div className="profile-hero-inner">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ position: 'relative', marginTop: '-56px' }}>
+            <div style={{ position: 'relative', marginTop: '-60px' }}>
               <div
-                onClick={() => avatarInputRef.current?.click()}
-                title="Profil fotoğrafını değiştirmek için tıklayın"
+                onClick={() => kendiProfilim && avatarInputRef.current?.click()}
+                title={kendiProfilim ? 'Profil fotoğrafını değiştirmek için tıklayın' : profilBilgi.adSoyad}
                 style={{
-                  width: '112px',
-                  height: '112px',
+                  width: '116px',
+                  height: '116px',
                   borderRadius: '50%',
                   backgroundColor: avatarRenk,
-                  color: '#ffffff',
+                  color: '#fcfbf8',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: avatarIkon ? '2.5rem' : '2.1rem',
-                  fontWeight: 700,
+                  fontSize: '2rem',
+                  fontWeight: 600,
+                  fontFamily: 'Lora, Georgia, serif',
                   border: '4px solid var(--surface)',
-                  boxShadow: '0 6px 18px rgba(0, 0, 0, 0.2)',
                   overflow: 'hidden',
-                  cursor: 'pointer',
+                  cursor: kendiProfilim ? 'pointer' : 'default',
                 }}
               >
                 {avatarFoto ? (
                   <img
                     src={avatarFoto}
-                    alt={user?.adSoyad}
+                    alt={profilBilgi.adSoyad}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
-                  avatarIkon || basHarfler(user?.adSoyad)
+                  avatarIkon || basHarfler(profilBilgi.adSoyad)
                 )}
               </div>
-              <button
-                type="button"
-                aria-label="Avatar Yükle"
-                onClick={() => avatarInputRef.current?.click()}
-                style={{
-                  position: 'absolute',
-                  right: '2px',
-                  bottom: '2px',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  border: '2px solid var(--surface)',
-                  backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                📷
-              </button>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ marginTop: '0.85rem', padding: '0.55rem 1.2rem', fontSize: '0.92rem' }}
-              onClick={() => setDuzenleAcik(true)}
-            >
-              Profili Düzenle
-            </button>
+            <div style={{ marginTop: '0.8rem', display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+              {kendiProfilim ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ padding: '0.5rem 1.1rem', fontSize: '0.88rem' }}
+                  onClick={() => setDuzenleAcik(true)}
+                >
+                  Profili Düzenle
+                </button>
+              ) : (
+                <>
+                  {profilBilgi.iliskiDurumu === 'Yok' && (
+                    <button type="button" className="btn btn-primary" onClick={handleArkadasEkle}>
+                      Arkadaş Ekle
+                    </button>
+                  )}
+                  {profilBilgi.iliskiDurumu === 'IstekGonderildi' && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => handleArkadasSil('İstek iptal edildi.')}
+                    >
+                      İsteği İptal Et
+                    </button>
+                  )}
+                  {profilBilgi.iliskiDurumu === 'IstekGeldi' && (
+                    <button type="button" className="btn btn-accent" onClick={handleIstekKabul}>
+                      İsteği Kabul Et
+                    </button>
+                  )}
+                  {profilBilgi.iliskiDurumu === 'Arkadas' && (
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() => handleArkadasSil('Arkadaşlıktan çıkarıldı.')}
+                    >
+                      Arkadaşlıktan Çıkar
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
-          <div style={{ marginTop: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '1.7rem', fontWeight: 700 }}>{user?.adSoyad}</h1>
+          <div style={{ marginTop: '0.9rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '1.8rem', fontWeight: 600 }}>{profilBilgi.adSoyad}</h1>
               <span className="badge badge-info">
-                {user?.rol === 'Uye' ? 'Üye' : user?.rol}
+                {profilBilgi.rol === 'Uye' ? 'Üye' : profilBilgi.rol}
               </span>
             </div>
-            <p style={{ color: 'var(--muted)', fontSize: '0.95rem' }}>
-              {user?.kullaniciAdi ? `@${user.kullaniciAdi} • ` : ''}
-              {user?.email}
+
+            <p style={{ color: 'var(--muted)', fontSize: '0.92rem', marginTop: '0.15rem' }}>
+              {profilBilgi.kullaniciAdi ? `@${profilBilgi.kullaniciAdi}` : ''}
+              {kendiProfilim ? ` • ${profilBilgi.email}` : ''}
             </p>
 
             {biyografi && (
-              <p style={{ marginTop: '0.8rem', fontSize: '1.02rem', color: 'var(--text)' }}>
+              <p style={{ marginTop: '0.75rem', fontSize: '0.98rem', color: 'var(--text)', maxWidth: '640px' }}>
                 {biyografi}
               </p>
             )}
 
-            <div style={{ marginTop: '0.9rem', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <span className="badge badge-ok">Favori Tür: {favoriTur}</span>
-              <span className="badge badge-info">Ödünç Alınan: {okunanSayisi} kitap</span>
-              <span className="badge badge-info">{gonderiler.length} Gönderi</span>
+            {/* İstatistik Satırı */}
+            <div
+              style={{
+                marginTop: '1rem',
+                display: 'flex',
+                gap: '1.5rem',
+                flexWrap: 'wrap',
+                fontSize: '0.9rem',
+                color: 'var(--muted)',
+              }}
+            >
+              <span>
+                <strong style={{ color: 'var(--text)' }}>{favoriTur}</strong> favori türü
+              </span>
+              <span>
+                <strong style={{ color: 'var(--text)' }}>{okunanSayisi}</strong> ödünç alınan kitap
+              </span>
+              <span>
+                <strong style={{ color: 'var(--text)' }}>{profilBilgi.arkadasSayisi}</strong> arkadaş
+              </span>
+              <span>
+                <strong style={{ color: 'var(--text)' }}>{gonderiler.length}</strong> paylaşım
+              </span>
             </div>
           </div>
 
-          <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.95rem' }}>
-              <span>Yıllık Okuma Hedefi</span>
-              <span style={{ color: 'var(--accent)' }}>
+          {/* Okuma Hedefi Çubuğu */}
+          <div style={{ marginTop: '1.35rem', paddingTop: '1.1rem', borderTop: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem', fontSize: '0.88rem' }}>
+              <span style={{ fontWeight: 600 }}>Yıllık Okuma Hedefi</span>
+              <span style={{ color: 'var(--muted)' }}>
                 {okunanSayisi} / {okumaHedefi} kitap (%{yuzde})
               </span>
             </div>
             <div
               style={{
                 width: '100%',
-                height: '10px',
+                height: '6px',
                 backgroundColor: 'var(--secondary-bg)',
-                borderRadius: '999px',
+                borderRadius: '3px',
                 overflow: 'hidden',
               }}
             >
@@ -468,9 +544,8 @@ export default function ProfilPage() {
                 style={{
                   width: `${yuzde}%`,
                   height: '100%',
-                  backgroundColor: avatarRenk,
-                  borderRadius: '999px',
-                  transition: 'width 0.4s ease',
+                  backgroundColor: 'var(--primary)',
+                  transition: 'width 0.35s ease',
                 }}
               />
             </div>
@@ -478,8 +553,263 @@ export default function ProfilPage() {
         </div>
       </section>
 
-      {/* Twitter Tarzı Buğulu Modal Katmanı */}
-      {duzenleAcik && (
+      {/* ALT İÇERİK: PAYLAŞIM VE AKIŞ */}
+      <main className="container" style={{ maxWidth: '860px', display: 'grid', gap: '1.75rem' }}>
+        {kendiProfilim && (
+          <section className="card">
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '0.9rem' }}>
+              Yeni Not Paylaş
+            </h2>
+
+            <form onSubmit={handleGonderiEkle}>
+              <textarea
+                rows={3}
+                maxLength={280}
+                value={yeniMetin}
+                onChange={(e) => setYeniMetin(e.target.value)}
+                placeholder="Şu an hangi kitabı okuyorsun? Bir tavsiye, soru veya notunu paylaş..."
+                style={{ marginTop: 0, resize: 'vertical' }}
+              />
+
+              <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.75rem' }}>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={ilgiliKitap}
+                  onChange={(e) => setIlgiliKitap(e.target.value)}
+                  placeholder="İlgili kitap adı (Opsiyonel)"
+                  style={{ marginTop: 0, padding: '0.6rem 0.85rem', fontSize: '0.92rem' }}
+                />
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    {FLAIRLER.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setSeciliFlair(f.id)}
+                        className={seciliFlair === f.id ? 'btn btn-primary' : 'btn btn-secondary'}
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}
+                      >
+                        {f.ad}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <span style={{ fontSize: '0.82rem', color: yeniMetin.length > 250 ? 'var(--danger)' : 'var(--muted)' }}>
+                      {yeniMetin.length} / 280
+                    </span>
+                    <button type="submit" className="btn btn-accent" style={{ padding: '0.5rem 1.25rem' }}>
+                      Paylaş
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* Paylaşımlar Akışı */}
+        <section style={{ display: 'grid', gap: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-strong)' }}>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 600 }}>
+              {kendiProfilim ? 'Paylaşımlarım' : `${profilBilgi.adSoyad} — Paylaşımlar`}
+            </h2>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {['Tümü', ...FLAIRLER.map((f) => f.id)].map((sekme) => (
+                <button
+                  key={sekme}
+                  type="button"
+                  onClick={() => setFiltreFlair(sekme)}
+                  className={filtreFlair === sekme ? 'btn btn-primary' : 'btn btn-secondary'}
+                  style={{ padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
+                >
+                  {sekme}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filtrelenmisGonderiler.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', color: 'var(--muted)' }}>
+              Bu kategoride henüz bir paylaşım yok.
+            </div>
+          ) : (
+            filtrelenmisGonderiler.map((g) => {
+              const yorumSayisi = g.yorumlar?.length || 0;
+              const yorumAcik = !!acikYorumlar[g.id];
+
+              return (
+                <article key={g.id} className="card" style={{ padding: '1.35rem 1.5rem' }}>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <div
+                      style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: avatarRenk,
+                        color: '#fcfbf8',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 600,
+                        fontSize: '0.92rem',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {avatarFoto ? (
+                        <img src={avatarFoto} alt={g.yazarAdSoyad} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        basHarfler(g.yazarAdSoyad)
+                      )}
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '0.98rem' }}>{g.yazarAdSoyad}</strong>
+                          {g.yazarKullaniciAdi && (
+                            <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
+                              @{g.yazarKullaniciAdi}
+                            </span>
+                          )}
+                          <span className="badge badge-info" style={{ fontSize: '0.75rem' }}>
+                            {g.flair}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+                          {new Date(g.olusturmaTarihi).toLocaleString('tr-TR', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+
+                      {g.ilgiliKitap && (
+                        <div style={{ marginTop: '0.35rem', fontSize: '0.86rem', color: 'var(--accent)', fontWeight: 600 }}>
+                          {g.ilgiliKitap}
+                        </div>
+                      )}
+
+                      <p style={{ marginTop: '0.5rem', fontSize: '0.98rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                        {g.metin}
+                      </p>
+
+                      <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleBegeni(g.id)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            color: 'var(--accent)',
+                            fontWeight: 600,
+                            fontSize: '0.88rem',
+                          }}
+                        >
+                          Beğen ({g.begeniSayisi || 0})
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAcikYorumlar((prev) => ({ ...prev, [g.id]: !prev[g.id] }))
+                          }
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            color: 'var(--muted)',
+                            fontWeight: 600,
+                            fontSize: '0.88rem',
+                          }}
+                        >
+                          Yorumlar ({yorumSayisi})
+                        </button>
+
+                        {g.uyeId === user?.id && (
+                          <button
+                            type="button"
+                            onClick={() => handleGonderiSil(g.id)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              color: 'var(--danger)',
+                              fontWeight: 600,
+                              fontSize: '0.86rem',
+                            }}
+                          >
+                            Sil
+                          </button>
+                        )}
+                      </div>
+
+                      {(yorumAcik || yorumSayisi > 0) && (
+                        <div className="comment-box">
+                          {(g.yorumlar || []).map((y) => (
+                            <div key={y.id} className="comment-item">
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.84rem' }}>
+                                <Link
+                                  to={`/uye/${y.uyeId}`}
+                                  style={{ fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}
+                                >
+                                  {y.yazarAdSoyad}{' '}
+                                  {y.yazarKullaniciAdi && (
+                                    <span style={{ fontWeight: 400, color: 'var(--muted)' }}>
+                                      @{y.yazarKullaniciAdi}
+                                    </span>
+                                  )}
+                                </Link>
+                                <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>
+                                  {new Date(y.olusturmaTarihi).toLocaleString('tr-TR', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </div>
+                              <p style={{ marginTop: '0.25rem', fontSize: '0.92rem' }}>{y.metin}</p>
+                            </div>
+                          ))}
+
+                          <form className="comment-form" onSubmit={(e) => handleYorumEkle(e, g.id)}>
+                            <input
+                              type="text"
+                              maxLength={280}
+                              value={yorumMetinleri[g.id] || ''}
+                              onChange={(e) =>
+                                setYorumMetinleri((prev) => ({ ...prev, [g.id]: e.target.value }))
+                              }
+                              placeholder="Yorum yaz..."
+                            />
+                            <button
+                              type="submit"
+                              className="btn btn-primary"
+                              style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+                            >
+                              Gönder
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </section>
+      </main>
+
+      {/* Profil Düzenleme Modalı */}
+      {kendiProfilim && duzenleAcik && (
         <div
           className="modal-overlay"
           role="dialog"
@@ -489,7 +819,7 @@ export default function ProfilPage() {
         >
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 id="profil-duzenle-baslik" style={{ fontSize: '1.3rem', fontWeight: 700 }}>
+              <h2 id="profil-duzenle-baslik" style={{ fontSize: '1.25rem', fontWeight: 600 }}>
                 Profili Düzenle
               </h2>
               <button
@@ -503,23 +833,14 @@ export default function ProfilPage() {
             </div>
 
             <div className="modal-body">
-              {/* Kullanıcı Adı Belirleme / Güncelleme */}
-              <div
-                style={{
-                  marginBottom: '1.5rem',
-                  paddingBottom: '1.25rem',
-                  borderBottom: '1px solid var(--border)',
-                }}
-              >
-                <label style={{ marginBottom: '0.5rem' }}>
-                  Kullanıcı Adı (Benzersiz)
-                </label>
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ marginBottom: '1.35rem', paddingBottom: '1.2rem', borderBottom: '1px solid var(--border)' }}>
+                <label style={{ marginBottom: '0.45rem' }}>Kullanıcı Adı</label>
+                <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <input
                     type="text"
                     value={kullaniciAdiInput}
                     onChange={(e) => setKullaniciAdiInput(e.target.value)}
-                    placeholder="Örnek: hasanuzumcu"
+                    placeholder="kullaniciadi"
                     style={{ flex: 1, minWidth: '180px', marginTop: 0 }}
                   />
                   <button
@@ -527,49 +848,48 @@ export default function ProfilPage() {
                     className="btn btn-primary"
                     disabled={kullaniciAdiYukleniyor}
                     onClick={handleKullaniciAdiGuncelle}
-                    style={{ padding: '0.8rem 1.15rem' }}
                   >
                     {kullaniciAdiYukleniyor ? 'Kaydediliyor...' : 'Güncelle'}
                   </button>
                 </div>
-                <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: '0.45rem' }}>
-                  3–30 karakter; yalnızca küçük harf, rakam, nokta ve alt çizgi kullanılabilir.
+                <p style={{ fontSize: '0.82rem', color: 'var(--muted)', marginTop: '0.4rem' }}>
+                  3–30 karakter; yalnızca küçük harf, rakam, nokta ve alt çizgi.
                 </p>
               </div>
 
               <form onSubmit={handleKaydet}>
-                <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    style={{ padding: '0.5rem 0.95rem', fontSize: '0.88rem' }}
+                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}
                     onClick={() => avatarInputRef.current?.click()}
                   >
-                    Bilgisayardan Avatar Seç
+                    Profil Fotoğrafı Seç
                   </button>
                   {avatarFoto && (
                     <button
                       type="button"
                       className="btn btn-danger"
-                      style={{ padding: '0.5rem 0.95rem', fontSize: '0.88rem' }}
+                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}
                       onClick={() => setAvatarFoto('')}
                     >
-                      Avatarı Kaldır
+                      Fotoğrafı Kaldır
                     </button>
                   )}
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    style={{ padding: '0.5rem 0.95rem', fontSize: '0.88rem' }}
+                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}
                     onClick={() => headerInputRef.current?.click()}
                   >
-                    Kapak Fotoğrafı Seç
+                    Kapak Görseli Seç
                   </button>
                   {headerFoto && (
                     <button
                       type="button"
                       className="btn btn-danger"
-                      style={{ padding: '0.5rem 0.95rem', fontSize: '0.88rem' }}
+                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}
                       onClick={() => setHeaderFoto('')}
                     >
                       Kapağı Kaldır
@@ -577,11 +897,11 @@ export default function ProfilPage() {
                   )}
                 </div>
 
-                <div style={{ marginBottom: '1.25rem' }}>
-                  <span style={{ display: 'block', fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.6rem' }}>
-                    Tema / Varsayılan Avatar Rengi
+                <div style={{ marginBottom: '1.2rem' }}>
+                  <span style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.55rem' }}>
+                    Kapak ve Avatar Rengi
                   </span>
-                  <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
                     {AVATAR_RENKLERI.map((r) => (
                       <button
                         key={r.kod}
@@ -589,39 +909,17 @@ export default function ProfilPage() {
                         title={r.ad}
                         onClick={() => setAvatarRenk(r.kod)}
                         style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '50%',
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '6px',
                           backgroundColor: r.kod,
-                          border: avatarRenk === r.kod ? '3px solid var(--text)' : '2px solid transparent',
-                          outline: avatarRenk === r.kod ? '2px solid #ffffff' : 'none',
+                          border: avatarRenk === r.kod ? '2px solid var(--text)' : '1px solid var(--border)',
                           cursor: 'pointer',
                         }}
                       />
                     ))}
                   </div>
                 </div>
-
-                {!avatarFoto && (
-                  <div style={{ marginBottom: '1.25rem' }}>
-                    <span style={{ display: 'block', fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.6rem' }}>
-                      Avatar Simgesi
-                    </span>
-                    <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      {AVATAR_IKONLARI.map((ikon) => (
-                        <button
-                          key={ikon.ad}
-                          type="button"
-                          onClick={() => setAvatarIkon(ikon.deger)}
-                          className={avatarIkon === ikon.deger ? 'btn btn-accent' : 'btn btn-secondary'}
-                          style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                        >
-                          {ikon.deger ? `${ikon.deger} ${ikon.ad}` : ikon.ad}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                   <label>
@@ -637,7 +935,7 @@ export default function ProfilPage() {
                   </label>
 
                   <label>
-                    Yıllık Okuma Hedefi (Kitap Sayısı)
+                    Yıllık Okuma Hedefi
                     <input
                       type="number"
                       min={1}
@@ -659,7 +957,7 @@ export default function ProfilPage() {
                   />
                 </label>
 
-                <button type="submit" className="btn btn-accent" style={{ width: '100%' }}>
+                <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                   Değişiklikleri Kaydet
                 </button>
               </form>
@@ -667,210 +965,6 @@ export default function ProfilPage() {
           </div>
         </div>
       )}
-
-      {/* Twitter + Reddit Flair Tarzı Düşünce Paylaşım Bloğu */}
-      <section className="card">
-        <h2 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '1rem' }}>
-          Kitaplar Hakkında Düşünceni Paylaş
-        </h2>
-
-        <form onSubmit={handleGonderiEkle}>
-          <textarea
-            rows={3}
-            maxLength={280}
-            value={yeniMetin}
-            onChange={(e) => setYeniMetin(e.target.value)}
-            placeholder="Şu an hangi kitabı okuyorsun? Bir tavsiye, soru veya düşünceni paylaş..."
-            style={{ marginTop: 0, resize: 'vertical' }}
-          />
-
-          <div style={{ marginTop: '0.85rem', display: 'grid', gridTemplateColumns: '1fr', gap: '0.85rem' }}>
-            <input
-              type="text"
-              maxLength={80}
-              value={ilgiliKitap}
-              onChange={(e) => setIlgiliKitap(e.target.value)}
-              placeholder="İlgili kitap adı (Opsiyonel — Örnek: Kürk Mantolu Madonna)"
-              style={{ marginTop: 0, padding: '0.65rem 0.9rem', fontSize: '0.94rem' }}
-            />
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--muted)' }}>Flair:</span>
-                {FLAIRLER.map((f) => {
-                  const aktif = seciliFlair === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setSeciliFlair(f.id)}
-                      style={{
-                        padding: '0.38rem 0.85rem',
-                        borderRadius: '999px',
-                        fontSize: '0.86rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        backgroundColor: aktif ? f.renk : f.bg,
-                        color: aktif ? '#ffffff' : f.renk,
-                        border: `1.5px solid ${aktif ? f.renk : f.border}`,
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {f.ad}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <span style={{ fontSize: '0.85rem', color: yeniMetin.length > 250 ? 'var(--danger)' : 'var(--muted)', fontWeight: 600 }}>
-                  {yeniMetin.length} / 280
-                </span>
-                <button type="submit" className="btn btn-accent" style={{ padding: '0.6rem 1.4rem' }}>
-                  Gönder
-                </button>
-              </div>
-            </div>
-          </div>
-        </form>
-      </section>
-
-      {/* Paylaşımlar Akışı ve Flair Filtresi */}
-      <section style={{ display: 'grid', gap: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700 }}>Paylaşımlarım</h2>
-          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-            {['Tümü', ...FLAIRLER.map((f) => f.id)].map((sekme) => (
-              <button
-                key={sekme}
-                type="button"
-                onClick={() => setFiltreFlair(sekme)}
-                className={filtreFlair === sekme ? 'btn btn-accent' : 'btn btn-secondary'}
-                style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }}
-              >
-                {sekme}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {filtrelenmisGonderiler.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', color: 'var(--muted)' }}>
-            Bu kategoride henüz bir paylaşımınız yok. Yukarıdan ilk düşüncenizi paylaşabilirsiniz!
-          </div>
-        ) : (
-          filtrelenmisGonderiler.map((g) => {
-            const fStil = flairStilGetir(g.flair);
-            return (
-              <article key={g.id} className="card" style={{ padding: '1.35rem 1.5rem' }}>
-                <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'flex-start' }}>
-                  <div
-                    style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '50%',
-                      backgroundColor: avatarRenk,
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 700,
-                      fontSize: avatarIkon ? '1.2rem' : '1rem',
-                      overflow: 'hidden',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {avatarFoto ? (
-                      <img src={avatarFoto} alt={user?.adSoyad} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      avatarIkon || basHarfler(user?.adSoyad)
-                    )}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '1.02rem' }}>{user?.adSoyad}</strong>
-                        {user?.kullaniciAdi && (
-                          <span style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
-                            @{user.kullaniciAdi}
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            padding: '0.18rem 0.65rem',
-                            borderRadius: '999px',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            backgroundColor: fStil.bg,
-                            color: fStil.renk,
-                            border: `1px solid ${fStil.border}`,
-                          }}
-                        >
-                          {g.flair}
-                        </span>
-                      </div>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-                        {new Date(g.tarih).toLocaleString('tr-TR', {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-
-                    {g.kitap && (
-                      <div style={{ marginTop: '0.4rem', fontSize: '0.88rem', color: 'var(--accent)', fontWeight: 600 }}>
-                        📖 {g.kitap}
-                      </div>
-                    )}
-
-                    <p style={{ marginTop: '0.55rem', fontSize: '1.02rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {g.metin}
-                    </p>
-
-                    <div style={{ marginTop: '0.9rem', display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleBegeni(g.id)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: g.begenildi ? 'var(--accent)' : 'var(--muted)',
-                          fontWeight: 600,
-                          fontSize: '0.92rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                        }}
-                      >
-                        {g.begenildi ? '❤️' : '🤍'} {g.begeni || 0}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleGonderiSil(g.id)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: 'var(--danger)',
-                          fontWeight: 600,
-                          fontSize: '0.88rem',
-                        }}
-                      >
-                        Sil
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </section>
-    </main>
+    </div>
   );
 }

@@ -27,11 +27,11 @@ export default function AuthPage() {
           sifre,
         });
         login(res.data.token, res.data.uye);
-        toastGoster('Hesabınız başarıyla oluşturuldu!', 'success');
+        toastGoster('Hesabınız oluşturuldu.', 'success');
       } else {
         const res = await api.post('/auth/login', { email, sifre });
         login(res.data.token, res.data.uye);
-        toastGoster('Tekrar hoş geldiniz!', 'success');
+        toastGoster('Tekrar hoş geldiniz.', 'success');
       }
       navigate('/');
     } catch (err) {
@@ -42,11 +42,16 @@ export default function AuthPage() {
   };
 
   return (
-    <main className="container" style={{ maxWidth: '480px' }}>
-      <section className="card" style={{ borderTop: '4px solid var(--accent)' }}>
-        <h1 style={{ fontSize: '1.7rem', fontWeight: 700, marginBottom: '1.25rem', textAlign: 'center' }}>
-          {kayitModu ? 'Yeni Üyelik Oluştur' : 'Giriş Yap'}
-        </h1>
+    <main className="container" style={{ maxWidth: '440px', marginTop: '3.5rem' }}>
+      <section className="card" style={{ padding: '2rem' }}>
+        <div style={{ marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+          <p style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)', fontWeight: 600 }}>
+            Üyelik İşlemleri
+          </p>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 600, marginTop: '0.2rem' }}>
+            {kayitModu ? 'Yeni Hesap Oluştur' : 'Giriş Yap'}
+          </h1>
+        </div>
 
         <form onSubmit={handleSubmit}>
           {kayitModu && (
@@ -58,7 +63,7 @@ export default function AuthPage() {
                   required
                   value={adSoyad}
                   onChange={(e) => setAdSoyad(e.target.value)}
-                  placeholder="Örnek: Hasan Üzümcü"
+                  placeholder="Adınız ve soyadınız"
                 />
               </label>
 
@@ -69,7 +74,7 @@ export default function AuthPage() {
                   required
                   value={kullaniciAdi}
                   onChange={(e) => setKullaniciAdi(e.target.value)}
-                  placeholder="Örnek: hasanuzumcu"
+                  placeholder="kullaniciadi"
                 />
               </label>
             </>
@@ -98,12 +103,12 @@ export default function AuthPage() {
             />
           </label>
 
-          <button type="submit" className="btn btn-accent" style={{ width: '100%' }} disabled={yukleniyor}>
-            {yukleniyor ? 'Lütfen bekleyin...' : kayitModu ? 'Üye Ol' : 'Giriş Yap'}
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.25rem' }} disabled={yukleniyor}>
+            {yukleniyor ? 'İşleniyor...' : kayitModu ? 'Üye Ol' : 'Giriş Yap'}
           </button>
         </form>
 
-        <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>
+        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', textAlign: 'center' }}>
           <button
             type="button"
             onClick={() => setKayitModu((prev) => !prev)}
@@ -113,10 +118,10 @@ export default function AuthPage() {
               color: 'var(--accent)',
               fontWeight: 600,
               cursor: 'pointer',
-              fontSize: '0.95rem',
+              fontSize: '0.9rem',
             }}
           >
-            {kayitModu ? 'Zaten hesabınız var mı? Giriş Yapın' : 'Hesabınız yok mu? Üye Olun'}
+            {kayitModu ? 'Zaten hesabınız var mı? Giriş yapın' : 'Hesabınız yok mu? Üye olun'}
           </button>
         </div>
       </section>

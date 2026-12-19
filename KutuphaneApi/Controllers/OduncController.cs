@@ -127,4 +127,32 @@ public class OduncController : ControllerBase
 
         return Ok(new { kayit.Id, kayit.IadeTarihi, mesaj = "Kitap iade edildi." });
     }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var benimId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var adminMi = User.IsInRole("Admin");
+
+        var kayit = await _context.OduncKayitlari
+            .Include(o => o.Kitap)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (kayit == null)
+            return NotFound(new { mesaj = "Ödünç kaydı bulunamadı." });
+
+        if (!adminMi && kayit.UyeId != benimId)
+            return Forbid();
+
+        // Kitap henüz iade edilmediyse silerken stoğu geri iade et
+        if (kayit.IadeTarihi == null && kayit.Kitap != null)
+        {
+            kayit.Kitap.MevcutAdet += 1;
+        }
+
+        _context.OduncKayitlari.Remove(kayit);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { mesaj = "Ödünç kaydı silindi." });
+    }
+
 }

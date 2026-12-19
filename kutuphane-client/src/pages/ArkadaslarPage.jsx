@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useToast } from '../context/ToastContext';
 
@@ -106,13 +107,29 @@ export default function ArkadaslarPage() {
       .join('');
   };
 
+  const satirStili = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '1rem',
+    padding: '0.9rem 0',
+    borderBottom: '1px solid var(--border)',
+    flexWrap: 'wrap',
+  };
+
   return (
-    <main className="container" style={{ maxWidth: '900px', display: 'grid', gap: '1.75rem' }}>
-      {/* Kullanıcı Arama */}
-      <section className="card" style={{ borderTop: '4px solid var(--accent)' }}>
-        <h1 style={{ fontSize: '1.7rem', fontWeight: 700, marginBottom: '1rem' }}>
-          Arkadaşlarım & Üye Bul
+    <main className="container" style={{ maxWidth: '880px', display: 'grid', gap: '1.75rem' }}>
+      <header style={{ paddingBottom: '1rem', borderBottom: '1px solid var(--border-strong)' }}>
+        <p style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)', fontWeight: 600 }}>
+          Topluluk
+        </p>
+        <h1 style={{ fontSize: '1.9rem', fontWeight: 600, marginTop: '0.2rem' }}>
+          Arkadaşlarım ve Üye Dizini
         </h1>
+      </header>
+
+      {/* Üye Arama */}
+      <section className="card">
         <form onSubmit={handleAra} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <input
             type="text"
@@ -121,69 +138,45 @@ export default function ArkadaslarPage() {
             placeholder="@kullaniciadi veya ad soyad ile üye ara..."
             style={{ flex: 1, minWidth: '220px', marginTop: 0 }}
           />
-          <button type="submit" className="btn btn-accent" disabled={araniyor}>
+          <button type="submit" className="btn btn-primary" disabled={araniyor}>
             {araniyor ? 'Aranıyor...' : 'Ara'}
           </button>
         </form>
 
         {aramaSonuclari.length > 0 && (
-          <div style={{ marginTop: '1.25rem', display: 'grid', gap: '0.75rem' }}>
+          <div style={{ marginTop: '1rem' }}>
             {aramaSonuclari.map((u) => (
-              <div
-                key={u.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                  padding: '0.9rem 1rem',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-alt)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+              <div key={u.id} style={satirStili}>
+                <Link
+                  to={`/uye/${u.id}`}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', textDecoration: 'none', color: 'inherit' }}
+                >
                   <span className="avatar-circle">{basHarfler(u.adSoyad)}</span>
                   <div>
-                    <div style={{ fontWeight: 700 }}>{u.adSoyad}</div>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--muted)' }}>
+                    <div style={{ fontWeight: 600 }}>{u.adSoyad}</div>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
                       {u.kullaniciAdi ? `@${u.kullaniciAdi}` : 'Kullanıcı adı yok'}
                     </div>
                   </div>
-                </div>
+                </Link>
 
-                <div>
-                  {u.iliskiDurumu === 'Arkadas' && (
-                    <span className="badge badge-ok">Arkadaşınız</span>
-                  )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Link to={`/uye/${u.id}`} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>
+                    Profil
+                  </Link>
+                  {u.iliskiDurumu === 'Arkadas' && <span className="badge badge-ok">Arkadaşınız</span>}
                   {u.iliskiDurumu === 'IstekGonderildi' && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                      onClick={() => handleSil(u.arkadaslikId, 'İstek iptal edildi.')}
-                    >
-                      İsteği İptal Et
+                    <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }} onClick={() => handleSil(u.arkadaslikId, 'İstek iptal edildi.')}>
+                      İptal Et
                     </button>
                   )}
                   {u.iliskiDurumu === 'IstekGeldi' && (
-                    <button
-                      type="button"
-                      className="btn btn-accent"
-                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                      onClick={() => handleKabul(u.arkadaslikId)}
-                    >
-                      İsteği Kabul Et
+                    <button type="button" className="btn btn-accent" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }} onClick={() => handleKabul(u.arkadaslikId)}>
+                      Kabul Et
                     </button>
                   )}
                   {u.iliskiDurumu === 'Yok' && (
-                    <button
-                      type="button"
-                      className="btn btn-accent"
-                      style={{ padding: '0.45rem 0.95rem', fontSize: '0.88rem' }}
-                      onClick={() => handleIstekGonder(u.id)}
-                    >
+                    <button type="button" className="btn btn-accent" style={{ padding: '0.4rem 0.9rem', fontSize: '0.85rem' }} onClick={() => handleIstekGonder(u.id)}>
                       Arkadaş Ekle
                     </button>
                   )}
@@ -194,152 +187,91 @@ export default function ArkadaslarPage() {
         )}
       </section>
 
-      {/* Gelen Arkadaşlık İstekleri */}
+      {/* Gelen İstekler */}
       {gelenIstekler.length > 0 && (
         <section className="card">
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.5rem' }}>
             Gelen İstekler ({gelenIstekler.length})
           </h2>
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            {gelenIstekler.map((istek) => (
-              <div
-                key={istek.arkadaslikId}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                  padding: '0.9rem 1rem',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-alt)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                  <span className="avatar-circle">{basHarfler(istek.adSoyad)}</span>
-                  <div>
-                    <div style={{ fontWeight: 700 }}>{istek.adSoyad}</div>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--muted)' }}>
-                      {istek.kullaniciAdi ? `@${istek.kullaniciAdi}` : ''}
-                    </div>
+          {gelenIstekler.map((istek) => (
+            <div key={istek.arkadaslikId} style={satirStili}>
+              <Link to={`/uye/${istek.uyeId}`} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', textDecoration: 'none', color: 'inherit' }}>
+                <span className="avatar-circle">{basHarfler(istek.adSoyad)}</span>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{istek.adSoyad}</div>
+                  <div style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+                    {istek.kullaniciAdi ? `@${istek.kullaniciAdi}` : ''}
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button
-                    type="button"
-                    className="btn btn-accent"
-                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                    onClick={() => handleKabul(istek.arkadaslikId)}
-                  >
-                    Kabul Et
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                    onClick={() => handleReddet(istek.arkadaslikId)}
-                  >
-                    Reddet
-                  </button>
-                </div>
+              </Link>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="button" className="btn btn-accent" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }} onClick={() => handleKabul(istek.arkadaslikId)}>
+                  Kabul Et
+                </button>
+                <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }} onClick={() => handleReddet(istek.arkadaslikId)}>
+                  Reddet
+                </button>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </section>
       )}
 
-      {/* Arkadaşlarım Listesi */}
+      {/* Arkadaşlarım */}
       <section className="card">
-        <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '1rem' }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           Arkadaşlarım ({arkadaslar.length})
         </h2>
-
         {yukleniyor ? (
-          <p style={{ color: 'var(--muted)' }}>Yükleniyor...</p>
+          <p style={{ color: 'var(--muted)', paddingTop: '0.5rem' }}>Yükleniyor...</p>
         ) : arkadaslar.length === 0 ? (
-          <p style={{ color: 'var(--muted)' }}>
-            Henüz arkadaşınız yok. Yukarıdan kullanıcı adı aratarak ilk arkadaşınızı ekleyebilirsiniz.
+          <p style={{ color: 'var(--muted)', paddingTop: '0.5rem' }}>
+            Henüz arkadaşınız yok. Yukarıdan üye aratarak ekleyebilirsiniz.
           </p>
         ) : (
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            {arkadaslar.map((a) => (
-              <div
-                key={a.arkadaslikId}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                  padding: '0.9rem 1rem',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-alt)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                  <span className="avatar-circle">{basHarfler(a.adSoyad)}</span>
-                  <div>
-                    <div style={{ fontWeight: 700 }}>{a.adSoyad}</div>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--muted)' }}>
-                      {a.kullaniciAdi ? `@${a.kullaniciAdi}` : ''}
-                    </div>
+          arkadaslar.map((a) => (
+            <div key={a.arkadaslikId} style={satirStili}>
+              <Link to={`/uye/${a.uyeId}`} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', textDecoration: 'none', color: 'inherit' }}>
+                <span className="avatar-circle">{basHarfler(a.adSoyad)}</span>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{a.adSoyad}</div>
+                  <div style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+                    {a.kullaniciAdi ? `@${a.kullaniciAdi}` : ''}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
-                  onClick={() => handleSil(a.arkadaslikId, 'Arkadaşlıktan çıkarıldı.')}
-                >
+              </Link>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <Link to={`/uye/${a.uyeId}`} className="btn btn-secondary" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }}>
+                  Profil
+                </Link>
+                <button type="button" className="btn btn-danger" style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }} onClick={() => handleSil(a.arkadaslikId, 'Arkadaşlıktan çıkarıldı.')}>
                   Çıkar
                 </button>
               </div>
-            ))}
-          </div>
+            </div>
+          ))
         )}
       </section>
 
       {/* Gönderilen İstekler */}
       {gonderilenIstekler.length > 0 && (
         <section className="card">
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '0.5rem' }}>
             Gönderilen İstekler ({gonderilenIstekler.length})
           </h2>
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            {gonderilenIstekler.map((istek) => (
-              <div
-                key={istek.arkadaslikId}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-alt)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <strong>{istek.adSoyad}</strong>{' '}
-                  <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-                    {istek.kullaniciAdi ? `@${istek.kullaniciAdi}` : ''}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '0.4rem 0.85rem', fontSize: '0.86rem' }}
-                  onClick={() => handleSil(istek.arkadaslikId, 'Gönderilen istek iptal edildi.')}
-                >
-                  İptal Et
-                </button>
-              </div>
-            ))}
-          </div>
+          {gonderilenIstekler.map((istek) => (
+            <div key={istek.arkadaslikId} style={satirStili}>
+              <Link to={`/uye/${istek.uyeId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                <strong>{istek.adSoyad}</strong>{' '}
+                <span style={{ color: 'var(--muted)', fontSize: '0.88rem' }}>
+                  {istek.kullaniciAdi ? `@${istek.kullaniciAdi}` : ''}
+                </span>
+              </Link>
+              <button type="button" className="btn btn-secondary" style={{ padding: '0.38rem 0.8rem', fontSize: '0.84rem' }} onClick={() => handleSil(istek.arkadaslikId, 'Gönderilen istek iptal edildi.')}>
+                İptal Et
+              </button>
+            </div>
+          ))}
         </section>
       )}
     </main>

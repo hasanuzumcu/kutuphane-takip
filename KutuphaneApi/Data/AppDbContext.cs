@@ -12,6 +12,9 @@ public class AppDbContext : DbContext
     public DbSet<Kitap> Kitaplar => Set<Kitap>();
     public DbSet<OduncKaydi> OduncKayitlari => Set<OduncKaydi>();
     public DbSet<Arkadaslik> Arkadasliklar => Set<Arkadaslik>();
+    public DbSet<Gonderi> Gonderiler => Set<Gonderi>();
+    public DbSet<Yorum> Yorumlar => Set<Yorum>();
+    public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,5 +65,29 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.AlanUyeId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Gonderi>()
+            .HasOne(g => g.Uye)
+            .WithMany()
+            .HasForeignKey(g => g.UyeId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Yorum>()
+            .HasOne(y => y.Gonderi)
+            .WithMany(g => g.Yorumlar)
+            .HasForeignKey(y => y.GonderiId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Yorum>()
+            .HasOne(y => y.Uye)
+            .WithMany()
+            .HasForeignKey(y => y.UyeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Bildirim>()
+            .HasOne(b => b.Uye)
+            .WithMany()
+            .HasForeignKey(b => b.UyeId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

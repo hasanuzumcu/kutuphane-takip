@@ -21,7 +21,6 @@ public class ArkadasController : ControllerBase
 
     private int MevcutUyeId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    // Kullanıcı adı veya ad soyad ile üye arama
     [HttpGet("ara")]
     public async Task<IActionResult> UyeAra([FromQuery] string q = "")
     {
@@ -70,7 +69,6 @@ public class ArkadasController : ControllerBase
         return Ok(sonuc);
     }
 
-    // Arkadaşlarım, gelen istekler ve gönderilen istekler
     [HttpGet]
     public async Task<IActionResult> Listele()
     {
@@ -124,7 +122,6 @@ public class ArkadasController : ControllerBase
         return Ok(new { arkadaslar, gelenIstekler, gonderilenIstekler });
     }
 
-    // Arkadaşlık isteği gönder
     [HttpPost("istek/{hedefUyeId:int}")]
     public async Task<IActionResult> IstekGonder(int hedefUyeId)
     {
@@ -135,6 +132,7 @@ public class ArkadasController : ControllerBase
         if (!await _context.Uyeler.AnyAsync(u => u.Id == hedefUyeId))
             return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
 
+        var gonderen = await _context.Uyeler.FindAsync(benimId);
         var mevcut = await _context.Arkadasliklar.FirstOrDefaultAsync(a =>
             (a.GonderenUyeId == benimId && a.AlanUyeId == hedefUyeId) ||
             (a.GonderenUyeId == hedefUyeId && a.AlanUyeId == benimId));
@@ -146,27 +144,33 @@ public class ArkadasController : ControllerBase
             if (mevcut.Durum == "Beklemede")
                 return BadRequest(new { mesaj = "Zaten bekleyen bir arkadaşlık isteği var." });
 
-            // Daha önce reddedildiyse yeniden istek gönderilebilir
             mevcut.GonderenUyeId = benimId;
             mevcut.AlanUyeId = hedefUyeId;
             mevcut.Durum = "Beklemede";
             mevcut.OlusturmaTarihi = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
-            return Ok(new { mesaj = "Arkadaşlık isteği gönderildi." });
+        }
+        else
+        {
+            _context.Arkadasliklar.Add(new Arkadaslik
+            {
+                GonderenUyeId = benimId,
+                AlanUyeId = hedefUyeId,
+                Durum = "Beklemede"
+            });
         }
 
-        _context.Arkadasliklar.Add(new Arkadaslik
+        _context.Bildirimler.Add(new Bildirim
         {
-            GonderenUyeId = benimId,
-            AlanUyeId = hedefUyeId,
-            Durum = "Beklemede"
+            UyeId = hedefUyeId,
+            Mesaj = $"{gonderen?.AdSoyad ?? "Bir üye"} sana arkadaşlık isteği gönderdi.",
+            Tur = "ArkadasIstegi",
+            Link = "/arkadaslar"
         });
-        await _context.SaveChangesAsync();
 
+        await _context.SaveChangesAsync();
         return Created("", new { mesaj = "Arkadaşlık isteği gönderildi." });
     }
 
-    // Gelen isteği kabul et
     [HttpPatch("istek/{id:int}/kabul")]
     public async Task<IActionResult> IstekKabulEt(int id)
     {
@@ -176,11 +180,20 @@ public class ArkadasController : ControllerBase
             return NotFound(new { mesaj = "Bekleyen istek bulunamadı." });
 
         kayit.Durum = "KabulEdildi";
+
+        var kabulEden = await _context.Uyeler.FindAsync(benimId);
+        _context.Bildirimler.Add(new Bildirim
+        {
+            UyeId = kayit.GonderenUyeId,
+            Mesaj = $"{kabulEden?.AdSoyad ?? "Bir üye"} arkadaşlık isteğini kabul etti.",
+            Tur = "ArkadasKabul",
+            Link = $"/uye/{benimId}"
+        });
+
         await _context.SaveChangesAsync();
         return Ok(new { mesaj = "Arkadaşlık isteği kabul edildi." });
     }
 
-    // Gelen isteği reddet
     [HttpPatch("istek/{id:int}/reddet")]
     public async Task<IActionResult> IstekReddet(int id)
     {
@@ -194,7 +207,6 @@ public class ArkadasController : ControllerBase
         return Ok(new { mesaj = "Arkadaşlık isteği reddedildi." });
     }
 
-    // Arkadaşlıktan çıkar veya gönderilen isteği iptal et
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)
     {

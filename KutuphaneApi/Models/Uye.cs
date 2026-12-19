@@ -4,6 +4,23 @@ namespace KutuphaneApi.Models;
 
 public class Uye
 {
+    [MaxLength(20)]
+    public string AvatarRenk { get; set; } = "#8c1d4f";
+
+    [MaxLength(16)]
+    public string? AvatarIkon { get; set; }
+
+    public string? AvatarFoto { get; set; }
+
+    public string? HeaderFoto { get; set; }
+
+    [MaxLength(200)]
+    public string? Biyografi { get; set; }
+
+    [MaxLength(50)]
+    public string FavoriTur { get; set; } = "Roman";
+
+    public int OkumaHedefi { get; set; } = 12;
     public int Id { get; set; }
 
     [Required, MaxLength(100)]

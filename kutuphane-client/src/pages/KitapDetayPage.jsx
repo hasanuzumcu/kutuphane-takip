@@ -4,109 +4,197 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
+const yazarAdiGetir = (k) =>
+  k?.yazarAdSoyad ||
+  k?.yazarAdi ||
+  k?.yazarAd ||
+  (typeof k?.yazar === 'string' ? k.yazar : k?.yazar?.adSoyad || k?.yazar?.ad) ||
+  'Bilinmeyen Yazar';
+
 export default function KitapDetayPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const { toastGoster } = useToast();
   const navigate = useNavigate();
-  const [kitap, setKitap] = useState(null);
-  const [hata, setHata] = useState('');
 
-  const detayiGetir = async () => {
+  const [kitap, setKitap] = useState(null);
+  const [yukleniyor, setYukleniyor] = useState(true);
+  const [islemde, setIslemde] = useState(false);
+
+  const kitabiGetir = async () => {
     try {
       const res = await api.get(`/kitaplar/${id}`);
       setKitap(res.data);
     } catch {
-      setHata('Kitap bulunamadı.');
+      toastGoster('Kitap bilgileri yüklenemedi.', 'error');
+    } finally {
+      setYukleniyor(false);
     }
   };
 
   useEffect(() => {
-    detayiGetir();
+    kitabiGetir();
   }, [id]);
 
   const handleOduncAl = async () => {
+    if (!user) {
+      navigate('/giris');
+      return;
+    }
+    setIslemde(true);
     try {
       const res = await api.post('/odunc', { kitapId: Number(id) });
-      toastGoster(res.data.mesaj || 'Kitap başarıyla ödünç alındı.', 'success');
-      detayiGetir();
+      toastGoster(res.data?.mesaj || 'Kitap ödünç alındı.', 'success');
+      await kitabiGetir();
     } catch (err) {
-      toastGoster(err.response?.data?.mesaj || 'Ödünç alma sırasında bir hata oluştu.', 'error');
+      toastGoster(err.response?.data?.mesaj || 'Ödünç alma işlemi başarısız.', 'error');
+    } finally {
+      setIslemde(false);
     }
   };
 
   const handleSil = async () => {
-    if (!window.confirm('Bu kitabı silmek istediğinize emin misiniz?')) return;
+    if (!window.confirm('Bu kitabı katalogdan silmek istediğinize emin misiniz?')) return;
+    setIslemde(true);
     try {
       await api.delete(`/kitaplar/${id}`);
-      toastGoster('Kitap başarıyla silindi.', 'info');
+      toastGoster('Kitap katalogdan silindi.', 'info');
       navigate('/');
     } catch (err) {
-      toastGoster(err.response?.data?.mesaj || 'Silme işlemi başarısız.', 'error');
+      toastGoster(err.response?.data?.mesaj || 'Kitap silinemedi.', 'error');
+      setIslemde(false);
     }
   };
 
-  if (hata && !kitap) {
+  if (yukleniyor) {
     return (
-      <main className="container" style={{ maxWidth: '780px' }}>
-        <div className="error-box" role="alert">{hata}</div>
-        <Link to="/" className="btn btn-secondary">Kataloğa Dön</Link>
+      <main className="container" style={{ maxWidth: '820px' }}>
+        <div className="card" style={{ color: 'var(--muted)' }}>
+          Kitap bilgileri yükleniyor...
+        </div>
       </main>
     );
   }
 
   if (!kitap) {
     return (
-      <main className="container">
-        <p style={{ fontSize: '1.1rem' }}>Yükleniyor...</p>
+      <main className="container" style={{ maxWidth: '820px' }}>
+        <div className="card">
+          <p style={{ color: 'var(--muted)', marginBottom: '1rem' }}>Kitap bulunamadı.</p>
+          <Link to="/" className="btn btn-secondary">
+            Kataloğa Dön
+          </Link>
+        </div>
       </main>
     );
   }
 
+  const musait = (kitap.mevcutAdet ?? 0) > 0;
+  const kunyeSatiri = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '1rem',
+    padding: '0.75rem 0',
+    borderBottom: '1px solid var(--border)',
+    fontSize: '0.94rem',
+  };
+
   return (
-    <main className="container" style={{ maxWidth: '780px' }}>
-      <article className="card" style={{ borderTop: '4px solid var(--accent)' }}>
-        <Link to="/" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, fontSize: '0.98rem' }}>
-          &larr; Kataloğa Dön
+    <main className="container" style={{ maxWidth: '820px' }}>
+      <div style={{ marginBottom: '1.25rem' }}>
+        <Link
+          to="/"
+          style={{
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            color: 'var(--muted)',
+            textDecoration: 'none',
+          }}
+        >
+          ← Kataloğa Dön
         </Link>
+      </div>
 
-        <h1 style={{ fontSize: '2rem', fontWeight: 700, margin: '1rem 0 0.35rem' }}>{kitap.baslik}</h1>
-        <p style={{ color: 'var(--muted)', fontSize: '1.1rem', marginBottom: '1.5rem' }}>
-          Yazar: <strong style={{ color: 'var(--text)' }}>{kitap.yazarAdi}</strong>
-        </p>
-
-        <dl style={{ display: 'grid', gridTemplateColumns: '160px 1fr', rowGap: '0.85rem', marginBottom: '2rem', fontSize: '1.05rem' }}>
-          <dt><strong>ISBN:</strong></dt><dd>{kitap.isbn}</dd>
-          <dt><strong>Kategori:</strong></dt><dd>{kitap.kategori}</dd>
-          <dt><strong>Yayın Yılı:</strong></dt><dd>{kitap.yayinYili}</dd>
-          <dt><strong>Stok Durumu:</strong></dt>
-          <dd>
-            <span className={`badge ${kitap.mevcutAdet > 0 ? 'badge-ok' : 'badge-warn'}`}>
-              {kitap.mevcutAdet} / {kitap.toplamAdet} mevcut
+      <article className="card" style={{ padding: '2rem' }}>
+        <header style={{ paddingBottom: '1.25rem', borderBottom: '1px solid var(--border-strong)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.5rem' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)' }}>
+              {kitap.kategori || 'Genel'}
             </span>
-          </dd>
-        </dl>
+            <span className={`badge ${musait ? 'badge-ok' : 'badge-info'}`}>
+              {musait ? `${kitap.mevcutAdet} adet rafta` : 'Şu an ödünçte'}
+            </span>
+          </div>
 
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          {user ? (
-            <button
-              className="btn btn-accent"
-              disabled={kitap.mevcutAdet <= 0}
-              onClick={handleOduncAl}
-            >
-              {kitap.mevcutAdet > 0 ? 'Ödünç Al (14 Gün)' : 'Stokta Yok'}
-            </button>
-          ) : (
-            <Link to="/giris" className="btn btn-accent">Ödünç Almak İçin Giriş Yap</Link>
+          <h1 style={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.25 }}>
+            {kitap.baslik}
+          </h1>
+          <p style={{ fontSize: '1.05rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
+            {yazarAdiGetir(kitap)}
+          </p>
+        </header>
+
+        {/* Künye Bilgileri */}
+        <section style={{ marginTop: '1.25rem' }}>
+          <div style={kunyeSatiri}>
+            <span style={{ color: 'var(--muted)' }}>ISBN</span>
+            <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{kitap.isbn || '—'}</span>
+          </div>
+          <div style={kunyeSatiri}>
+            <span style={{ color: 'var(--muted)' }}>Yayın Yılı</span>
+            <span style={{ fontWeight: 600 }}>{kitap.yayinYili || '—'}</span>
+          </div>
+          <div style={kunyeSatiri}>
+            <span style={{ color: 'var(--muted)' }}>Toplam / Mevcut Adet</span>
+            <span style={{ fontWeight: 600 }}>
+              {kitap.mevcutAdet ?? 0} / {kitap.toplamAdet ?? kitap.mevcutAdet ?? 0}
+            </span>
+          </div>
+          {kitap.aciklama && (
+            <div style={{ paddingTop: '1rem' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: '0.4rem' }}>
+                Açıklama
+              </div>
+              <p style={{ fontSize: '0.96rem', lineHeight: 1.7 }}>{kitap.aciklama}</p>
+            </div>
           )}
+        </section>
+
+        {/* İşlem Butonları */}
+        <footer style={{ marginTop: '1.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            {user ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!musait || islemde}
+                onClick={handleOduncAl}
+              >
+                {islemde ? 'İşleniyor...' : musait ? 'Ödünç Al' : 'Stokta Yok'}
+              </button>
+            ) : (
+              <Link to="/giris" className="btn btn-primary">
+                Ödünç Almak İçin Giriş Yap
+              </Link>
+            )}
+          </div>
 
           {user?.rol === 'Admin' && (
-            <>
-              <Link to={`/kitap-duzenle/${kitap.id}`} className="btn btn-secondary">Düzenle</Link>
-              <button className="btn btn-danger" onClick={handleSil}>Sil</button>
-            </>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Link to={`/kitap-duzenle/${kitap.id}`} className="btn btn-secondary">
+                Düzenle
+              </Link>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={islemde}
+                onClick={handleSil}
+              >
+                Sil
+              </button>
+            </div>
           )}
-        </div>
+        </footer>
       </article>
     </main>
   );
