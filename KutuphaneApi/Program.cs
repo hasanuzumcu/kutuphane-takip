@@ -4,37 +4,66 @@ using KutuphaneApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 1. Controller ve Swagger
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// Redis Onbellek (Cache-Aside icin)
-builder.Services.AddStackExchangeRedisCache(options =>
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
 {
-    options.Configuration = builder.Configuration.GetConnectionString("Redis");
-    options.InstanceName = "Kutuphane_";
-});
-
-builder.Services.AddScoped<JwtService>();
-
-// React frontend icin CORS izni
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("ReactPolicy", policy =>
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
-        policy.WithOrigins("http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        Title = "Kütüphane Ödünç Takip API",
+        Version = "v1"
+    });
+
+    // Swagger üzerinden JWT Token ile test edebilmek için Authorize butonu
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Token değerini doğrudan yapıştırın (Bearer yazmanıza gerek yok)."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
     });
 });
 
-// JWT Kimlik Dogrulama
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+// 2. PostgreSQL (Entity Framework Core)
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 3. Redis Cache
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
+    options.InstanceName = "Kutuphane_";
+});
+
+// 4. Uygulama Servisleri
+builder.Services.AddScoped<JwtService>();
+
+// 5. JWT Authentication
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key ayarı appsettings.json içinde tanımlı değil.");
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -52,16 +81,31 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+// 6. CORS (React Vite Frontend için)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+// Swagger her ortamda erişilebilir olsun
+app.UseSwagger();
+app.UseSwaggerUI();
 
-app.UseCors("ReactPolicy");
+app.UseCors("FrontendPolicy");
+
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();
+
+// xUnit entegrasyon testleri için gerekli
+public partial class Program { }

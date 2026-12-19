@@ -152,10 +152,10 @@ public class KitaplarController : ControllerBase
     public async Task<IActionResult> Olustur([FromBody] KitapOlusturDto dto)
     {
         if (!await _context.Yazarlar.AnyAsync(y => y.Id == dto.YazarId))
-            return BadRequest(new { mesaj = "Belirtilen yazar bulunamadi." });
+            return BadRequest(new { mesaj = "Belirtilen yazar bulunamadı." });
 
         if (await _context.Kitaplar.AnyAsync(k => k.Isbn == dto.Isbn.Trim()))
-            return BadRequest(new { mesaj = "Bu ISBN numarasina sahip kitap zaten kayitli." });
+            return BadRequest(new { mesaj = "Bu ISBN numarasına sahip kitap zaten kayıtlı." });
 
         var kitap = new Kitap
         {
@@ -180,15 +180,15 @@ public class KitaplarController : ControllerBase
     {
         var kitap = await _context.Kitaplar.FindAsync(id);
         if (kitap == null)
-            return NotFound(new { mesaj = "Kitap bulunamadi." });
+            return NotFound(new { mesaj = "Kitap bulunamadı." });
 
         if (!await _context.Yazarlar.AnyAsync(y => y.Id == dto.YazarId))
-            return BadRequest(new { mesaj = "Belirtilen yazar bulunamadi." });
+            return BadRequest(new { mesaj = "Belirtilen yazar bulunamadı." });
 
         var fark = dto.ToplamAdet - kitap.ToplamAdet;
         var yeniMevcut = kitap.MevcutAdet + fark;
         if (yeniMevcut < 0)
-            return BadRequest(new { mesaj = "Toplam adet, su an oduncte olan kitap sayisindan az olamaz." });
+            return BadRequest(new { mesaj = "Toplam adet, şu an ödünçte olan kitap sayısından az olamaz." });
 
         kitap.Baslik = dto.Baslik.Trim();
         kitap.Isbn = dto.Isbn.Trim();
@@ -211,10 +211,10 @@ public class KitaplarController : ControllerBase
             .FirstOrDefaultAsync(k => k.Id == id);
 
         if (kitap == null)
-            return NotFound(new { mesaj = "Kitap bulunamadi." });
+            return NotFound(new { mesaj = "Kitap bulunamadı." });
 
         if (kitap.OduncKayitlari.Any(o => o.IadeTarihi == null))
-            return BadRequest(new { mesaj = "Oduncte olan bir kitap silinemez." });
+            return BadRequest(new { mesaj = "Ödünçte olan bir kitap silinemez." });
 
         _context.Kitaplar.Remove(kitap);
         await _context.SaveChangesAsync();

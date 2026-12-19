@@ -4,19 +4,22 @@ namespace KutuphaneApi.DTOs;
 
 public class RegisterDto
 {
-    [Required(ErrorMessage = "Ad soyad zorunludur."), MaxLength(100)]
+    [Required, MaxLength(100)]
     public string AdSoyad { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "E-posta zorunludur."), EmailAddress(ErrorMessage = "Gecerli bir e-posta giriniz.")]
+    [MaxLength(50)]
+    public string? KullaniciAdi { get; set; }
+
+    [Required, EmailAddress, MaxLength(150)]
     public string Email { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Sifre zorunludur."), MinLength(6, ErrorMessage = "Sifre en az 6 karakter olmalidir.")]
+    [Required, MinLength(6)]
     public string Sifre { get; set; } = string.Empty;
 }
 
 public class LoginDto
 {
-    [Required, EmailAddress]
+    [Required, MaxLength(150)]
     public string Email { get; set; } = string.Empty;
 
     [Required]

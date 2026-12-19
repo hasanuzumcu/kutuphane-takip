@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     public DbSet<Yazar> Yazarlar => Set<Yazar>();
     public DbSet<Kitap> Kitaplar => Set<Kitap>();
     public DbSet<OduncKaydi> OduncKayitlari => Set<OduncKaydi>();
+    public DbSet<Arkadaslik> Arkadasliklar => Set<Arkadaslik>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,6 +19,10 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Uye>()
             .HasIndex(u => u.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<Uye>()
+            .HasIndex(u => u.KullaniciAdi)
             .IsUnique();
 
         modelBuilder.Entity<Kitap>()
@@ -40,6 +45,22 @@ public class AppDbContext : DbContext
             .HasOne(o => o.Kitap)
             .WithMany(k => k.OduncKayitlari)
             .HasForeignKey(o => o.KitapId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Arkadaslik>()
+            .HasIndex(a => new { a.GonderenUyeId, a.AlanUyeId })
+            .IsUnique();
+
+        modelBuilder.Entity<Arkadaslik>()
+            .HasOne(a => a.GonderenUye)
+            .WithMany()
+            .HasForeignKey(a => a.GonderenUyeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Arkadaslik>()
+            .HasOne(a => a.AlanUye)
+            .WithMany()
+            .HasForeignKey(a => a.AlanUyeId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -22,6 +22,37 @@ namespace KutuphaneApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("KutuphaneApi.Models.Arkadaslik", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AlanUyeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("GonderenUyeId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AlanUyeId");
+
+                    b.HasIndex("GonderenUyeId", "AlanUyeId")
+                        .IsUnique();
+
+                    b.ToTable("Arkadasliklar");
+                });
+
             modelBuilder.Entity("KutuphaneApi.Models.Kitap", b =>
                 {
                     b.Property<int>("Id")
@@ -120,6 +151,10 @@ namespace KutuphaneApi.Migrations
                     b.Property<DateTime>("KayitTarihi")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("KullaniciAdi")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Rol")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -132,6 +167,9 @@ namespace KutuphaneApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("KullaniciAdi")
                         .IsUnique();
 
                     b.ToTable("Uyeler");
@@ -157,6 +195,25 @@ namespace KutuphaneApi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Yazarlar");
+                });
+
+            modelBuilder.Entity("KutuphaneApi.Models.Arkadaslik", b =>
+                {
+                    b.HasOne("KutuphaneApi.Models.Uye", "AlanUye")
+                        .WithMany()
+                        .HasForeignKey("AlanUyeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KutuphaneApi.Models.Uye", "GonderenUye")
+                        .WithMany()
+                        .HasForeignKey("GonderenUyeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AlanUye");
+
+                    b.Navigation("GonderenUye");
                 });
 
             modelBuilder.Entity("KutuphaneApi.Models.Kitap", b =>
