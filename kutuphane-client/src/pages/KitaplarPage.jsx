@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+
 const yazarAdiGetir = (k) =>
   k?.yazarAdSoyad ||
   k?.yazarAdi ||
   k?.yazarAd ||
   (typeof k?.yazar === 'string' ? k.yazar : k?.yazar?.adSoyad || k?.yazar?.ad) ||
   'Bilinmeyen Yazar';
+
 export default function KitaplarPage() {
   const { user } = useAuth();
   const [kitaplar, setKitaplar] = useState([]);
@@ -16,17 +18,17 @@ export default function KitaplarPage() {
   const [yukleniyor, setYukleniyor] = useState(true);
 
   useEffect(() => {
-  api.get('/kitaplar')
-    .then((res) => {
-      const gelen = res.data;
-      const liste = Array.isArray(gelen)
-        ? gelen
-        : Object.values(gelen || {}).find((v) => Array.isArray(v)) || [];
-      setKitaplar(liste);
-    })
-    .catch(() => setKitaplar([]))
-    .finally(() => setYukleniyor(false));
-}, []);
+    api.get('/kitaplar')
+      .then((res) => {
+        const gelen = res.data;
+        const liste = Array.isArray(gelen)
+          ? gelen
+          : Object.values(gelen || {}).find((v) => Array.isArray(v)) || [];
+        setKitaplar(liste);
+      })
+      .catch(() => setKitaplar([]))
+      .finally(() => setYukleniyor(false));
+  }, []);
 
   const kategoriler = [
     'Tümü',
@@ -38,7 +40,7 @@ export default function KitaplarPage() {
     const aramaUygun =
       !metin ||
       k.baslik?.toLowerCase().includes(metin) ||
-      yazarAdiGetir(k).toLowerCase().includes(metin)||
+      yazarAdiGetir(k).toLowerCase().includes(metin) ||
       k.isbn?.toLowerCase().includes(metin);
     const kategoriUygun = kategori === 'Tümü' || k.kategori === kategori;
     return aramaUygun && kategoriUygun;
@@ -126,7 +128,7 @@ export default function KitaplarPage() {
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
             gap: '1.25rem',
           }}
         >
@@ -137,36 +139,65 @@ export default function KitaplarPage() {
                 key={kitap.id}
                 className="card"
                 style={{
-                  padding: '1.4rem',
+                  padding: '1.25rem',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: '1rem',
                 }}
               >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {kitap.kategori || 'Genel'}
-                    </span>
-                    <span className={`badge ${musait ? 'badge-ok' : 'badge-info'}`}>
-                      {musait ? `${kitap.mevcutAdet} adet rafta` : 'Ödünçte'}
-                    </span>
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                  {kitap.kapakUrl && (
+                    <Link
+                      to={`/kitap/${kitap.id}`}
+                      style={{
+                        width: '84px',
+                        aspectRatio: '2 / 3',
+                        flexShrink: 0,
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg)',
+                        display: 'block',
+                      }}
+                    >
+                      <img
+                        src={kitap.kapakUrl}
+                        alt={kitap.baslik}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    </Link>
+                  )}
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        {kitap.kategori || 'Genel'}
+                      </span>
+                      <span className={`badge ${musait ? 'badge-ok' : 'badge-info'}`}>
+                        {musait ? `${kitap.mevcutAdet} adet rafta` : 'Ödünçte'}
+                      </span>
+                    </div>
+
+                    <Link
+                      to={`/kitap/${kitap.id}`}
+                      style={{ textDecoration: 'none', color: 'var(--text)' }}
+                    >
+                      <h2 style={{ fontSize: '1.15rem', fontWeight: 600, lineHeight: 1.35 }}>
+                        {kitap.baslik}
+                      </h2>
+                    </Link>
+
+                    <p style={{ fontSize: '0.9rem', color: 'var(--muted)', marginTop: '0.3rem' }}>
+                      {yazarAdiGetir(kitap)}
+                      {kitap.yayinYili ? ` • ${kitap.yayinYili}` : ''}
+                    </p>
                   </div>
-
-                  <Link
-                    to={`/kitap/${kitap.id}`}
-                    style={{ textDecoration: 'none', color: 'var(--text)' }}
-                  >
-                    <h2 style={{ fontSize: '1.2rem', fontWeight: 600, lineHeight: 1.35 }}>
-                      {kitap.baslik}
-                    </h2>
-                  </Link>
-
-                  <p style={{ fontSize: '0.92rem', color: 'var(--muted)', marginTop: '0.3rem' }}>
-                    {yazarAdiGetir(kitap)}
-                    {kitap.yayinYili ? ` • ${kitap.yayinYili}` : ''}
-                  </p>
                 </div>
 
                 <div

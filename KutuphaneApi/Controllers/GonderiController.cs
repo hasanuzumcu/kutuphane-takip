@@ -59,17 +59,18 @@ public class GonderiController : ControllerBase
                 .ThenInclude(y => y.Uye)
             .OrderByDescending(g => g.OlusturmaTarihi)
             .Select(g => new
-            {
-                g.Id,
-                g.UyeId,
-                YazarAdSoyad = g.Uye.AdSoyad,
-                YazarKullaniciAdi = g.Uye.KullaniciAdi,
-                g.Metin,
-                g.Flair,
-                g.IlgiliKitap,
-                g.BegeniSayisi,
-                g.OlusturmaTarihi,
-                Yorumlar = g.Yorumlar
+         {
+             g.Id,
+             g.UyeId,
+             YazarAdSoyad = g.Uye.AdSoyad,
+             YazarKullaniciAdi = g.Uye.KullaniciAdi,
+             g.Metin,
+             g.Flair,
+             g.IlgiliKitap,
+             g.BegeniSayisi,
+             BegendiMi = _context.GonderiBegenileri.Any(b => b.GonderiId == g.Id && b.UyeId == benimId),
+             g.OlusturmaTarihi,
+             Yorumlar = g.Yorumlar
                     .OrderBy(y => y.OlusturmaTarihi)
                     .Select(y => new
                     {
@@ -156,14 +157,34 @@ public class GonderiController : ControllerBase
     [HttpPost("{id:int}/begen")]
     public async Task<IActionResult> Begen(int id)
     {
+        var benimId = MevcutUyeId();
         var gonderi = await _context.Gonderiler.FindAsync(id);
         if (gonderi == null) return NotFound(new { mesaj = "Gönderi bulunamadı." });
 
-        gonderi.BegeniSayisi += 1;
-        await _context.SaveChangesAsync();
-        return Ok(new { begeniSayisi = gonderi.BegeniSayisi });
-    }
+        var mevcutBegeni = await _context.GonderiBegenileri
+            .FirstOrDefaultAsync(b => b.GonderiId == id && b.UyeId == benimId);
 
+        bool begendiMi;
+        if (mevcutBegeni != null)
+        {
+            _context.GonderiBegenileri.Remove(mevcutBegeni);
+            gonderi.BegeniSayisi = Math.Max(0, gonderi.BegeniSayisi - 1);
+            begendiMi = false;
+        }
+        else
+        {
+            _context.GonderiBegenileri.Add(new GonderiBegeni
+            {
+                GonderiId = id,
+                UyeId = benimId
+            });
+            gonderi.BegeniSayisi += 1;
+            begendiMi = true;
+        }
+
+        await _context.SaveChangesAsync();
+        return Ok(new { begeniSayisi = gonderi.BegeniSayisi, begendiMi });
+    }
     // Gönderi sil (sadece sahibi)
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)

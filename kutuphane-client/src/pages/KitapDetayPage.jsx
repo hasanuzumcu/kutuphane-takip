@@ -116,22 +116,58 @@ export default function KitapDetayPage() {
       </div>
 
       <article className="card" style={{ padding: '2rem' }}>
-        <header style={{ paddingBottom: '1.25rem', borderBottom: '1px solid var(--border-strong)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)' }}>
-              {kitap.kategori || 'Genel'}
-            </span>
-            <span className={`badge ${musait ? 'badge-ok' : 'badge-info'}`}>
-              {musait ? `${kitap.mevcutAdet} adet rafta` : 'Şu an ödünçte'}
-            </span>
-          </div>
+        <header
+          style={{
+            display: 'flex',
+            gap: '1.75rem',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            paddingBottom: '1.5rem',
+            borderBottom: '1px solid var(--border-strong)',
+          }}
+        >
+          {kitap.kapakUrl && (
+            <div
+              style={{
+                width: '170px',
+                aspectRatio: '2 / 3',
+                flexShrink: 0,
+                borderRadius: '10px',
+                overflow: 'hidden',
+                border: '1px solid var(--border)',
+                background: 'var(--bg)',
+              }}
+            >
+              <img
+                src={kitap.kapakUrl}
+                alt={kitap.baslik}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
+            </div>
+          )}
 
-          <h1 style={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.25 }}>
-            {kitap.baslik}
-          </h1>
-          <p style={{ fontSize: '1.05rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
-            {yazarAdiGetir(kitap)}
-          </p>
+          <div style={{ flex: 1, minWidth: '240px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.6rem' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)' }}>
+                {kitap.kategori || 'Genel'}
+              </span>
+              <span className={`badge ${musait ? 'badge-ok' : 'badge-info'}`}>
+                {musait ? `${kitap.mevcutAdet} adet rafta` : 'Şu an ödünçte'}
+              </span>
+            </div>
+
+            <h1 style={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.25 }}>
+              {kitap.baslik}
+            </h1>
+            <p style={{ fontSize: '1.05rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
+              {yazarAdiGetir(kitap)}
+            </p>
+          </div>
         </header>
 
         {/* Künye Bilgileri */}

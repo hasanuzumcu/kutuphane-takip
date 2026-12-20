@@ -41,6 +41,7 @@ public class KitaplarController : ControllerBase
                 k.Id,
                 k.Baslik,
                 k.Kategori,
+                k.KapakUrl,
                 YazarAdi = k.Yazar != null ? k.Yazar.AdSoyad : "",
                 OduncSayisi = k.OduncKayitlari.Count
             })
@@ -109,6 +110,8 @@ public class KitaplarController : ControllerBase
                 k.ToplamAdet,
                 k.MevcutAdet,
                 k.YazarId,
+                k.Aciklama,
+                k.KapakUrl,
                 YazarAdi = k.Yazar != null ? k.Yazar.AdSoyad : ""
             })
             .ToListAsync();
@@ -131,7 +134,7 @@ public class KitaplarController : ControllerBase
             .FirstOrDefaultAsync(k => k.Id == id);
 
         if (kitap == null)
-            return NotFound(new { mesaj = "Kitap bulunamadi." });
+            return NotFound(new { mesaj = "Kitap bulunamadı." });
 
         return Ok(new
         {
@@ -143,6 +146,8 @@ public class KitaplarController : ControllerBase
             kitap.ToplamAdet,
             kitap.MevcutAdet,
             kitap.YazarId,
+            kitap.Aciklama,
+            kitap.KapakUrl,
             YazarAdi = kitap.Yazar?.AdSoyad
         });
     }
@@ -165,7 +170,9 @@ public class KitaplarController : ControllerBase
             Kategori = dto.Kategori.Trim(),
             ToplamAdet = dto.ToplamAdet,
             MevcutAdet = dto.ToplamAdet,
-            YazarId = dto.YazarId
+            YazarId = dto.YazarId,
+            Aciklama = string.IsNullOrWhiteSpace(dto.Aciklama) ? null : dto.Aciklama.Trim(),
+            KapakUrl = string.IsNullOrWhiteSpace(dto.KapakUrl) ? null : dto.KapakUrl.Trim()
         };
 
         _context.Kitaplar.Add(kitap);
@@ -197,6 +204,8 @@ public class KitaplarController : ControllerBase
         kitap.ToplamAdet = dto.ToplamAdet;
         kitap.MevcutAdet = yeniMevcut;
         kitap.YazarId = dto.YazarId;
+        kitap.Aciklama = string.IsNullOrWhiteSpace(dto.Aciklama) ? null : dto.Aciklama.Trim();
+        kitap.KapakUrl = string.IsNullOrWhiteSpace(dto.KapakUrl) ? null : dto.KapakUrl.Trim();
 
         await _context.SaveChangesAsync();
         return Ok(kitap);

@@ -4,6 +4,8 @@ namespace KutuphaneApi.Models;
 
 public class Kitap
 {
+    public string? KapakUrl { get; set; }
+    public string? Aciklama { get; set; }
     public int Id { get; set; }
 
     [Required, MaxLength(200)]

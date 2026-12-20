@@ -15,9 +15,14 @@ public class AppDbContext : DbContext
     public DbSet<Gonderi> Gonderiler => Set<Gonderi>();
     public DbSet<Yorum> Yorumlar => Set<Yorum>();
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
+    public DbSet<GonderiBegeni> GonderiBegenileri => Set<GonderiBegeni>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<GonderiBegeni>()
+    .HasIndex(b => new { b.GonderiId, b.UyeId })
+    .IsUnique();
+    
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<Uye>()

@@ -94,7 +94,6 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Swagger her ortamda erişilebilir olsun
 app.UseSwagger();
 app.UseSwaggerUI();
 
@@ -105,7 +104,13 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await KutuphaneApi.Data.DbSeeder.SeedAsync(db);
+}
+
 app.Run();
 
-// xUnit entegrasyon testleri için gerekli
 public partial class Program { }
