@@ -9,6 +9,8 @@ import OduncPage from './pages/OduncPage';
 import KitapFormPage from './pages/KitapFormPage';
 import ProfilPage from './pages/ProfilPage';
 import ArkadaslarPage from './pages/ArkadaslarPage';
+import Akis from './pages/Akis';
+import AdminPanelPage from './pages/AdminPanelPage';
 
 function PrivateRoute({ children, adminOnly = false }) {
   const { user } = useAuth();
@@ -24,9 +26,25 @@ export default function App() {
         <BrowserRouter>
           <Navbar />
           <Routes>
+            <Route
+  path="/admin"
+  element={
+    <PrivateRoute adminOnly>
+      <AdminPanelPage />
+    </PrivateRoute>
+  }
+/>
             <Route path="/" element={<KitaplarPage />} />
             <Route path="/giris" element={<AuthPage />} />
             <Route path="/kitap/:id" element={<KitapDetayPage />} />
+            <Route
+              path="/akis"
+              element={
+                <PrivateRoute>
+                  <Akis />
+                </PrivateRoute>
+              }
+            />
             <Route
               path="/odunc"
               element={

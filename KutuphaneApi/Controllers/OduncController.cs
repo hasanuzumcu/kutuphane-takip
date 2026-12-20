@@ -37,7 +37,7 @@ public class OduncController : ControllerBase
         if (rol != "Admin")
             sorgu = sorgu.Where(o => o.UyeId == uyeId);
 
-        var kayitlar = await sorgu
+        var hamKayitlar = await sorgu
             .OrderByDescending(o => o.OduncTarihi)
             .Select(o => new
             {
@@ -48,10 +48,43 @@ public class OduncController : ControllerBase
                 UyeAdSoyad = o.Uye != null ? o.Uye.AdSoyad : "",
                 o.OduncTarihi,
                 o.SonTeslimTarihi,
-                o.IadeTarihi,
-                Durum = o.IadeTarihi == null ? "Oduncte" : "Iade Edildi"
+                o.IadeTarihi
             })
             .ToListAsync();
+
+        var simdi = DateTime.UtcNow.Date;
+
+        var kayitlar = hamKayitlar.Select(o =>
+        {
+            var iadeEdildi = o.IadeTarihi != null;
+            var kalanGun = (o.SonTeslimTarihi.Date - simdi).Days;
+            var geciktiMi = !iadeEdildi && kalanGun < 0;
+            var yaklastiMi = !iadeEdildi && kalanGun >= 0 && kalanGun <= 2;
+
+            var durum = iadeEdildi
+                ? "Iade Edildi"
+                : geciktiMi
+                    ? "Gecikti"
+                    : yaklastiMi
+                        ? "Yaklasti"
+                        : "Oduncte";
+
+            return new
+            {
+                o.Id,
+                o.KitapId,
+                o.KitapBaslik,
+                o.UyeId,
+                o.UyeAdSoyad,
+                o.OduncTarihi,
+                o.SonTeslimTarihi,
+                o.IadeTarihi,
+                Durum = durum,
+                KalanGun = kalanGun,
+                GeciktiMi = geciktiMi,
+                YaklastiMi = yaklastiMi
+            };
+        }).ToList();
 
         return Ok(kayitlar);
     }
@@ -87,7 +120,6 @@ public class OduncController : ControllerBase
         _context.OduncKayitlari.Add(kayit);
         await _context.SaveChangesAsync();
 
-        // En cok okunanlar degistigi icin Redis onbellegini temizle
         await _cache.RemoveAsync(KitaplarController.EnCokOkunanlarCacheKey);
 
         return Created("", new
@@ -127,6 +159,7 @@ public class OduncController : ControllerBase
 
         return Ok(new { kayit.Id, kayit.IadeTarihi, mesaj = "Kitap iade edildi." });
     }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)
     {
@@ -143,7 +176,6 @@ public class OduncController : ControllerBase
         if (!adminMi && kayit.UyeId != benimId)
             return Forbid();
 
-        // Kitap henüz iade edilmediyse silerken stoğu geri iade et
         if (kayit.IadeTarihi == null && kayit.Kitap != null)
         {
             kayit.Kitap.MevcutAdet += 1;
@@ -154,5 +186,4 @@ public class OduncController : ControllerBase
 
         return Ok(new { mesaj = "Ödünç kaydı silindi." });
     }
-
 }

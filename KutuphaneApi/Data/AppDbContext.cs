@@ -5,8 +5,9 @@ namespace KutuphaneApi.Data;
 
 public class AppDbContext : DbContext
 {
+    public DbSet<KitapInceleme> KitapIncelemeleri => Set<KitapInceleme>();
+    public DbSet<OkumaRafi> OkumaRaflari => Set<OkumaRafi>();
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
-
     public DbSet<Uye> Uyeler => Set<Uye>();
     public DbSet<Yazar> Yazarlar => Set<Yazar>();
     public DbSet<Kitap> Kitaplar => Set<Kitap>();
@@ -19,11 +20,19 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<KitapInceleme>()
+    .HasIndex(i => new { i.UyeId, i.KitapId })
+    .IsUnique();
+
         modelBuilder.Entity<GonderiBegeni>()
     .HasIndex(b => new { b.GonderiId, b.UyeId })
     .IsUnique();
     
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<OkumaRafi>()
+    .       HasIndex(r => new { r.UyeId, r.KitapId })
+            .IsUnique();
 
         modelBuilder.Entity<Uye>()
             .HasIndex(u => u.Email)

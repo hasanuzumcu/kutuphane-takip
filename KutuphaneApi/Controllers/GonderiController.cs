@@ -59,18 +59,18 @@ public class GonderiController : ControllerBase
                 .ThenInclude(y => y.Uye)
             .OrderByDescending(g => g.OlusturmaTarihi)
             .Select(g => new
-         {
-             g.Id,
-             g.UyeId,
-             YazarAdSoyad = g.Uye.AdSoyad,
-             YazarKullaniciAdi = g.Uye.KullaniciAdi,
-             g.Metin,
-             g.Flair,
-             g.IlgiliKitap,
-             g.BegeniSayisi,
-             BegendiMi = _context.GonderiBegenileri.Any(b => b.GonderiId == g.Id && b.UyeId == benimId),
-             g.OlusturmaTarihi,
-             Yorumlar = g.Yorumlar
+            {
+                g.Id,
+                g.UyeId,
+                YazarAdSoyad = g.Uye.AdSoyad,
+                YazarKullaniciAdi = g.Uye.KullaniciAdi,
+                g.Metin,
+                g.Flair,
+                g.IlgiliKitap,
+                g.BegeniSayisi,
+                BegendiMi = _context.GonderiBegenileri.Any(b => b.GonderiId == g.Id && b.UyeId == benimId),
+                g.OlusturmaTarihi,
+                Yorumlar = g.Yorumlar
                     .OrderBy(y => y.OlusturmaTarihi)
                     .Select(y => new
                     {
@@ -153,7 +153,7 @@ public class GonderiController : ControllerBase
         return Created("", new { mesaj = "Düşünceniz paylaşıldı.", id = gonderi.Id });
     }
 
-    // Gönderi beğen
+    // Gönderi beğen / beğeniyi geri al + gönderi sahibine bildirim gönder
     [HttpPost("{id:int}/begen")]
     public async Task<IActionResult> Begen(int id)
     {
@@ -180,11 +180,24 @@ public class GonderiController : ControllerBase
             });
             gonderi.BegeniSayisi += 1;
             begendiMi = true;
+
+            if (gonderi.UyeId != benimId)
+            {
+                var begenen = await _context.Uyeler.FindAsync(benimId);
+                _context.Bildirimler.Add(new Bildirim
+                {
+                    UyeId = gonderi.UyeId,
+                    Mesaj = $"{begenen?.AdSoyad ?? "Bir üye"} paylaşımını beğendi.",
+                    Tur = "Begeni",
+                    Link = "/profil"
+                });
+            }
         }
 
         await _context.SaveChangesAsync();
         return Ok(new { begeniSayisi = gonderi.BegeniSayisi, begendiMi });
     }
+
     // Gönderi sil (sadece sahibi)
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)
@@ -234,6 +247,68 @@ public class GonderiController : ControllerBase
 
         await _context.SaveChangesAsync();
         return Created("", new { mesaj = "Yorumunuz eklendi.", id = yorum.Id });
+    }
+    // Sosyal akış: tüm üyeler (keşfet) veya sadece arkadaşlar + kendi paylaşımlarım
+    [HttpGet("akis")]
+    public async Task<IActionResult> AkisGetir([FromQuery] string kapsam = "tumu", [FromQuery] string? flair = null)
+    {
+        var benimId = MevcutUyeId();
+
+        IQueryable<Gonderi> sorgu = _context.Gonderiler
+            .Include(g => g.Uye)
+            .Include(g => g.Yorumlar)
+                .ThenInclude(y => y.Uye);
+
+        if (string.Equals(kapsam, "arkadaslar", StringComparison.OrdinalIgnoreCase))
+        {
+            var arkadasIdleri = await _context.Arkadasliklar
+                .Where(a => a.Durum == "KabulEdildi" && (a.GonderenUyeId == benimId || a.AlanUyeId == benimId))
+                .Select(a => a.GonderenUyeId == benimId ? a.AlanUyeId : a.GonderenUyeId)
+                .ToListAsync();
+
+            arkadasIdleri.Add(benimId);
+            sorgu = sorgu.Where(g => arkadasIdleri.Contains(g.UyeId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(flair) && !string.Equals(flair, "Tümü", StringComparison.OrdinalIgnoreCase))
+        {
+            var temizFlair = flair.Trim();
+            sorgu = sorgu.Where(g => g.Flair == temizFlair);
+        }
+
+        var gonderiler = await sorgu
+            .OrderByDescending(g => g.OlusturmaTarihi)
+            .Take(50)
+            .Select(g => new
+            {
+                g.Id,
+                g.UyeId,
+                YazarAdSoyad = g.Uye.AdSoyad,
+                YazarKullaniciAdi = g.Uye.KullaniciAdi,
+                YazarAvatarRenk = g.Uye.AvatarRenk,
+                YazarAvatarIkon = g.Uye.AvatarIkon,
+                YazarAvatarFoto = g.Uye.AvatarFoto,
+                g.Metin,
+                g.Flair,
+                g.IlgiliKitap,
+                g.BegeniSayisi,
+                BegendiMi = _context.GonderiBegenileri.Any(b => b.GonderiId == g.Id && b.UyeId == benimId),
+                g.OlusturmaTarihi,
+                Yorumlar = g.Yorumlar
+                    .OrderBy(y => y.OlusturmaTarihi)
+                    .Select(y => new
+                    {
+                        y.Id,
+                        y.UyeId,
+                        YazarAdSoyad = y.Uye.AdSoyad,
+                        YazarKullaniciAdi = y.Uye.KullaniciAdi,
+                        y.Metin,
+                        y.OlusturmaTarihi
+                    })
+            })
+            .ToListAsync();
+
+        return Ok(gonderiler);
     }
 }
 

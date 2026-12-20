@@ -38,17 +38,8 @@ export default function OduncPage() {
     } catch (err) {
       toastGoster(err.response?.data?.mesaj || 'İade işlemi başarısız.', 'error');
     }
-  const handleSil = async (id) => {
-    if (!window.confirm('Bu ödünç kaydını kalıcı olarak silmek istediğinize emin misiniz?')) return;
-    try {
-      const res = await api.delete(`/odunc/${id}`);
-      toastGoster(res.data?.mesaj || 'Ödünç kaydı silindi.', 'info');
-      await kayitlariGetir();
-    } catch (err) {
-      toastGoster(err.response?.data?.mesaj || 'Kayıt silinemedi.', 'error');
-    }
   };
-  };
+
   const handleSil = async (id) => {
     if (!window.confirm('Bu ödünç kaydını kalıcı olarak silmek istediğinize emin misiniz?')) return;
     try {
@@ -60,10 +51,43 @@ export default function OduncPage() {
     }
   };
 
-  const filtrelenmis = kayitlar.filter((k) => {
+  const durumHesapla = (k) => {
     const iadeEdildi = Boolean(k.iadeTarihi || k.iadeEdildiMi);
-    if (filtre === 'Aktif') return !iadeEdildi;
-    if (filtre === 'İade') return iadeEdildi;
+    if (iadeEdildi) {
+      return { iadeEdildi: true, geciktiMi: false, yaklastiMi: false, kalanGun: 0 };
+    }
+
+    if (typeof k.kalanGun === 'number') {
+      return {
+        iadeEdildi: false,
+        geciktiMi: Boolean(k.geciktiMi),
+        yaklastiMi: Boolean(k.yaklastiMi),
+        kalanGun: k.kalanGun,
+      };
+    }
+
+    const bugun = new Date();
+    bugun.setHours(0, 0, 0, 0);
+    const sonTeslim = new Date(k.sonTeslimTarihi);
+    sonTeslim.setHours(0, 0, 0, 0);
+    const kalanGun = Math.round((sonTeslim - bugun) / (1000 * 60 * 60 * 24));
+
+    return {
+      iadeEdildi: false,
+      geciktiMi: kalanGun < 0,
+      yaklastiMi: kalanGun >= 0 && kalanGun <= 2,
+      kalanGun,
+    };
+  };
+
+  const gecikenSayisi = kayitlar.filter((k) => durumHesapla(k).geciktiMi).length;
+  const yaklasanSayisi = kayitlar.filter((k) => durumHesapla(k).yaklastiMi).length;
+
+  const filtrelenmis = kayitlar.filter((k) => {
+    const d = durumHesapla(k);
+    if (filtre === 'Aktif') return !d.iadeEdildi;
+    if (filtre === 'Geciken') return d.geciktiMi;
+    if (filtre === 'İade') return d.iadeEdildi;
     return true;
   });
 
@@ -99,10 +123,11 @@ export default function OduncPage() {
           </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.45rem' }}>
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
           {[
             { id: 'Tümü', ad: 'Tümü' },
             { id: 'Aktif', ad: 'Aktif' },
+            { id: 'Geciken', ad: `Gecikenler (${gecikenSayisi})` },
             { id: 'İade', ad: 'İade Edilenler' },
           ].map((s) => (
             <button
@@ -117,6 +142,25 @@ export default function OduncPage() {
           ))}
         </div>
       </header>
+
+      {(gecikenSayisi > 0 || yaklasanSayisi > 0) && (
+        <div
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.9rem 1.15rem',
+            borderRadius: '10px',
+            border: gecikenSayisi > 0 ? '1px solid rgba(220, 38, 38, 0.4)' : '1px solid rgba(217, 119, 6, 0.4)',
+            background: gecikenSayisi > 0 ? 'rgba(220, 38, 38, 0.1)' : 'rgba(217, 119, 6, 0.1)',
+            color: gecikenSayisi > 0 ? '#dc2626' : '#b45309',
+            fontSize: '0.92rem',
+            fontWeight: 600,
+          }}
+        >
+          {gecikenSayisi > 0
+            ? `⚠️ Süresi geçmiş ${gecikenSayisi} adet ödünç kaydı bulunuyor.`
+            : `⏰ İade tarihine 2 gün veya daha az kalan ${yaklasanSayisi} adet kitap bulunuyor.`}
+        </div>
+      )}
 
       <section className="card" style={{ padding: '0.5rem 0' }}>
         {yukleniyor ? (
@@ -140,9 +184,32 @@ export default function OduncPage() {
               </thead>
               <tbody>
                 {filtrelenmis.map((k) => {
-                  const iadeEdildi = Boolean(k.iadeTarihi || k.iadeEdildiMi);
+                  const d = durumHesapla(k);
                   const kitapBaslik = k.kitapBaslik || k.kitap?.baslik || `Kitap #${k.kitapId}`;
                   const uyeAd = k.uyeAdSoyad || k.uye?.adSoyad || '—';
+
+                  let rozetMetni = 'Ödünçte';
+                  let rozetStil = {};
+
+                  if (d.iadeEdildi) {
+                    rozetMetni = 'İade Edildi';
+                  } else if (d.geciktiMi) {
+                    rozetMetni = `${Math.abs(d.kalanGun)} gün gecikti`;
+                    rozetStil = {
+                      background: 'rgba(220, 38, 38, 0.15)',
+                      color: '#dc2626',
+                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                    };
+                  } else if (d.yaklastiMi) {
+                    rozetMetni = d.kalanGun === 0 ? 'Son gün!' : `Son ${d.kalanGun} gün`;
+                    rozetStil = {
+                      background: 'rgba(217, 119, 6, 0.15)',
+                      color: '#b45309',
+                      border: '1px solid rgba(217, 119, 6, 0.35)',
+                    };
+                  } else {
+                    rozetMetni = `${d.kalanGun} gün kaldı`;
+                  }
 
                   return (
                     <tr key={k.id}>
@@ -158,13 +225,16 @@ export default function OduncPage() {
                       <td>{tarihFormatla(k.oduncTarihi)}</td>
                       <td>{tarihFormatla(k.sonTeslimTarihi)}</td>
                       <td>
-                        <span className={`badge ${iadeEdildi ? 'badge-ok' : 'badge-info'}`}>
-                          {iadeEdildi ? 'İade Edildi' : 'Ödünçte'}
+                        <span
+                          className={`badge ${d.iadeEdildi ? 'badge-ok' : 'badge-info'}`}
+                          style={rozetStil}
+                        >
+                          {rozetMetni}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                          {!iadeEdildi ? (
+                          {!d.iadeEdildi ? (
                             <button
                               type="button"
                               className="btn btn-secondary"

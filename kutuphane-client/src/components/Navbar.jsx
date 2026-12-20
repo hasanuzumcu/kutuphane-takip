@@ -541,6 +541,9 @@ export default function Navbar() {
             </Link>
             {user && (
               <>
+                <Link to="/akis" className={isActive('/akis')}>
+                  Sosyal Akış
+                </Link>
                 <Link to="/odunc" className={isActive('/odunc')}>
                   {user.rol === 'Admin' ? 'Tüm Ödünç Kayıtları' : 'Ödünç Kayıtlarım'}
                 </Link>
@@ -553,10 +556,15 @@ export default function Navbar() {
               </>
             )}
             {user?.rol === 'Admin' && (
-              <Link to="/kitap-ekle" className={isActive('/kitap-ekle')}>
-                Kitap / Yazar Ekle
-              </Link>
-            )}
+  <>
+    <Link to="/admin" className={isActive('/admin')}>
+      Admin İstatistik Paneli
+    </Link>
+    <Link to="/kitap-ekle" className={isActive('/kitap-ekle')}>
+      Kitap / Yazar Ekle
+    </Link>
+  </>
+)}
           </nav>
         </div>
 

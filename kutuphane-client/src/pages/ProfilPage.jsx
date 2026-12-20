@@ -19,6 +19,12 @@ const FLAIRLER = [
   { id: 'Soru-Cevap', ad: 'Soru-Cevap' },
 ];
 
+const RAF_SEKMELERI = [
+  { id: 'Okuyorum', ad: 'Şu An Okuyorum' },
+  { id: 'Okuyacaklarim', ad: 'Okuyacaklarım' },
+  { id: 'Okudum', ad: 'Okudum' },
+];
+
 const gorselOptimizeEt = (file, maxWidth, quality = 0.8) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -55,6 +61,11 @@ export default function ProfilPage() {
   const [gonderiler, setGonderiler] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
 
+  // Okuma Rafları State'leri
+  const [rafKayitlari, setRafKayitlari] = useState([]);
+  const [buYilOkunan, setBuYilOkunan] = useState(0);
+  const [aktifRafSekme, setAktifRafSekme] = useState('Okuyorum');
+
   const storageKey = `profil_ayar_${user?.email || 'varsayilan'}`;
   const [duzenleAcik, setDuzenleAcik] = useState(false);
   const [kullaniciAdiInput, setKullaniciAdiInput] = useState(user?.kullaniciAdi || '');
@@ -79,20 +90,31 @@ export default function ProfilPage() {
     if (!hedefUyeId) return;
     setYukleniyor(true);
     try {
-      const res = await api.get(`/gonderi/profil/${hedefUyeId}`);
-      const p = res.data.profil;
-      setProfilBilgi(p);
-      setGonderiler(res.data.gonderiler || []);
+      const [profilRes, rafRes] = await Promise.allSettled([
+        api.get(`/gonderi/profil/${hedefUyeId}`),
+        api.get(`/raf/uye/${hedefUyeId}`),
+      ]);
 
-      setAvatarRenk(p.avatarRenk || '#7c233a');
-      setAvatarIkon(p.avatarIkon || '');
-      setAvatarFoto(p.avatarFoto || '');
-      setHeaderFoto(p.headerFoto || '');
-      setBiyografi(p.biyografi || '');
-      setFavoriTur(p.favoriTur || 'Roman');
-      setOkumaHedefi(p.okumaHedefi || 12);
-    } catch {
-      toastGoster('Profil bilgileri yüklenemedi.', 'error');
+      if (profilRes.status === 'fulfilled') {
+        const p = profilRes.value.data.profil;
+        setProfilBilgi(p);
+        setGonderiler(profilRes.value.data.gonderiler || []);
+
+        setAvatarRenk(p.avatarRenk || '#7c233a');
+        setAvatarIkon(p.avatarIkon || '');
+        setAvatarFoto(p.avatarFoto || '');
+        setHeaderFoto(p.headerFoto || '');
+        setBiyografi(p.biyografi || '');
+        setFavoriTur(p.favoriTur || 'Roman');
+        setOkumaHedefi(p.okumaHedefi || 12);
+      } else {
+        toastGoster('Profil bilgileri yüklenemedi.', 'error');
+      }
+
+      if (rafRes.status === 'fulfilled') {
+        setRafKayitlari(rafRes.value.data.kayitlar || []);
+        setBuYilOkunan(rafRes.value.data.buYilOkunan || 0);
+      }
     } finally {
       setYukleniyor(false);
     }
@@ -345,8 +367,9 @@ export default function ProfilPage() {
     );
   }
 
-  const okunanSayisi = profilBilgi.oduncSayisi || 0;
-  const yuzde = Math.min(100, Math.round((okunanSayisi / Math.max(1, okumaHedefi)) * 100));
+  const oduncSayisi = profilBilgi.oduncSayisi || 0;
+  const yuzde = Math.min(100, Math.round((buYilOkunan / Math.max(1, okumaHedefi)) * 100));
+  const seciliRafKitaplari = rafKayitlari.filter((r) => r.durum === aktifRafSekme);
   const filtrelenmisGonderiler =
     filtreFlair === 'Tümü'
       ? gonderiler
@@ -520,7 +543,7 @@ export default function ProfilPage() {
                 <strong style={{ color: 'var(--text)' }}>{favoriTur}</strong> favori türü
               </span>
               <span>
-                <strong style={{ color: 'var(--text)' }}>{okunanSayisi}</strong> ödünç alınan kitap
+                <strong style={{ color: 'var(--text)' }}>{oduncSayisi}</strong> ödünç alınan kitap
               </span>
               <span>
                 <strong style={{ color: 'var(--text)' }}>{profilBilgi.arkadasSayisi}</strong> arkadaş
@@ -531,12 +554,12 @@ export default function ProfilPage() {
             </div>
           </div>
 
-          {/* Okuma Hedefi Çubuğu */}
+          {/* Yıllık Okuma Hedefi Çubuğu (Okudum Rafından Canlı) */}
           <div style={{ marginTop: '1.35rem', paddingTop: '1.1rem', borderTop: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem', fontSize: '0.88rem' }}>
-              <span style={{ fontWeight: 600 }}>Yıllık Okuma Hedefi</span>
+              <span style={{ fontWeight: 600 }}>Yıllık Okuma Hedefi ({new Date().getFullYear()})</span>
               <span style={{ color: 'var(--muted)' }}>
-                {okunanSayisi} / {okumaHedefi} kitap (%{yuzde})
+                {buYilOkunan} / {okumaHedefi} kitap (%{yuzde})
               </span>
             </div>
             <div
@@ -561,8 +584,96 @@ export default function ProfilPage() {
         </div>
       </section>
 
-      {/* ALT İÇERİK: PAYLAŞIM VE AKIŞ */}
+      {/* ALT İÇERİK: OKUMA RAFLARI + PAYLAŞIM VE AKIŞ */}
       <main className="container" style={{ maxWidth: '860px', display: 'grid', gap: '1.75rem' }}>
+        {/* Okuma Rafları Bölümü */}
+        <section className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Okuma Rafları</h2>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {RAF_SEKMELERI.map((sekme) => {
+                const sayi = rafKayitlari.filter((r) => r.durum === sekme.id).length;
+                return (
+                  <button
+                    key={sekme.id}
+                    type="button"
+                    onClick={() => setAktifRafSekme(sekme.id)}
+                    className={aktifRafSekme === sekme.id ? 'btn btn-primary' : 'btn btn-secondary'}
+                    style={{ padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
+                  >
+                    {sekme.ad} ({sayi})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {seciliRafKitaplari.length === 0 ? (
+            <div style={{ color: 'var(--muted)', fontSize: '0.92rem', textAlign: 'center', padding: '1rem 0' }}>
+              Bu rafta henüz kitap bulunmuyor.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.85rem' }}>
+              {seciliRafKitaplari.map((r) => (
+                <Link
+                  key={r.id}
+                  to={`/kitap/${r.kitapId}`}
+                  style={{
+                    display: 'flex',
+                    gap: '0.75rem',
+                    alignItems: 'center',
+                    padding: '0.65rem',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border)',
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    background: 'var(--bg)',
+                  }}
+                >
+                  {r.kapakUrl ? (
+                    <img
+                      src={r.kapakUrl}
+                      alt={r.baslik}
+                      style={{
+                        width: '44px',
+                        height: '64px',
+                        objectFit: 'cover',
+                        borderRadius: '6px',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: '44px',
+                        height: '64px',
+                        borderRadius: '6px',
+                        backgroundColor: 'var(--secondary-bg)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.75rem',
+                        color: 'var(--muted)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      Kitap
+                    </div>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {r.baslik}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.15rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {r.yazarAdSoyad}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
         {kendiProfilim && (
           <section className="card">
             <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '0.9rem' }}>

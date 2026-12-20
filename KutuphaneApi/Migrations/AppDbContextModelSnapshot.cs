@@ -207,6 +207,42 @@ namespace KutuphaneApi.Migrations
                     b.ToTable("Kitaplar");
                 });
 
+            modelBuilder.Entity("KutuphaneApi.Models.KitapInceleme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("KitapId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Puan")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UyeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Yorum")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitapId");
+
+                    b.HasIndex("UyeId", "KitapId")
+                        .IsUnique();
+
+                    b.ToTable("KitapIncelemeleri");
+                });
+
             modelBuilder.Entity("KutuphaneApi.Models.OduncKaydi", b =>
                 {
                     b.Property<int>("Id")
@@ -237,6 +273,37 @@ namespace KutuphaneApi.Migrations
                     b.HasIndex("UyeId");
 
                     b.ToTable("OduncKayitlari");
+                });
+
+            modelBuilder.Entity("KutuphaneApi.Models.OkumaRafi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("KitapId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UyeId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitapId");
+
+                    b.HasIndex("UyeId", "KitapId")
+                        .IsUnique();
+
+                    b.ToTable("OkumaRaflari");
                 });
 
             modelBuilder.Entity("KutuphaneApi.Models.Uye", b =>
@@ -435,6 +502,25 @@ namespace KutuphaneApi.Migrations
                     b.Navigation("Yazar");
                 });
 
+            modelBuilder.Entity("KutuphaneApi.Models.KitapInceleme", b =>
+                {
+                    b.HasOne("KutuphaneApi.Models.Kitap", "Kitap")
+                        .WithMany()
+                        .HasForeignKey("KitapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KutuphaneApi.Models.Uye", "Uye")
+                        .WithMany()
+                        .HasForeignKey("UyeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kitap");
+
+                    b.Navigation("Uye");
+                });
+
             modelBuilder.Entity("KutuphaneApi.Models.OduncKaydi", b =>
                 {
                     b.HasOne("KutuphaneApi.Models.Kitap", "Kitap")
@@ -445,6 +531,25 @@ namespace KutuphaneApi.Migrations
 
                     b.HasOne("KutuphaneApi.Models.Uye", "Uye")
                         .WithMany("OduncKayitlari")
+                        .HasForeignKey("UyeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kitap");
+
+                    b.Navigation("Uye");
+                });
+
+            modelBuilder.Entity("KutuphaneApi.Models.OkumaRafi", b =>
+                {
+                    b.HasOne("KutuphaneApi.Models.Kitap", "Kitap")
+                        .WithMany()
+                        .HasForeignKey("KitapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KutuphaneApi.Models.Uye", "Uye")
+                        .WithMany()
                         .HasForeignKey("UyeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
