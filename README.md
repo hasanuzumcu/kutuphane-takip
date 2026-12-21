@@ -82,16 +82,8 @@ dotnet test KutuphaneApi.Tests/KutuphaneApi.Tests.csproj
 
 ---
 
-## Örnek Kullanıcı Bilgileri
+## Kullanıcı ve Admin Girişi
 
-Sisteme ilk kayıt olan kullanıcı otomatik olarak **Admin** rolü alır. Test için kullanabileceğiniz örnek hesaplar:
-
-| Rol | E-posta | Şifre |
-| :--- | :--- | :--- |
-| **Admin** | `admin@kutuphane.com` | `123456` |
-| **Üye** | `uye@kutuphane.com` | `123456` |
-
-*(Not: Giriş ekranından yeni kullanıcı kaydı oluşturarak da sistemi test edebilirsiniz.)*
 
 ---
 
