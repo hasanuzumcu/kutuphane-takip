@@ -84,6 +84,7 @@ dotnet test KutuphaneApi.Tests/KutuphaneApi.Tests.csproj
 
 ## Kullanıcı ve Admin Girişi
 
+Sisteme ilk kayıt olan kullanıcı otomatik olarak **Admin** rolü alır. Uygulamayı test etmek için giriş ekranındaki **Kayıt Ol** sekmesinden yeni bir hesap oluşturabilirsiniz.
 
 ---
 
