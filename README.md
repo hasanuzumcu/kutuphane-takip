@@ -1,6 +1,6 @@
-# Kütüphane Ödünç Takip Sistemi
+# Kütüphane Kitap Ödünç Takip Sistemi ve Sosyal Akış
 
-Web Programlama BMB315 dersi kapsamında geliştirilen, tam yığın (full-stack) **Kütüphane Ödünç Takip ve Sosyal Okuma Platformu**.
+Web Programlama dersi kapsamında geliştirilen, tam yığın (full-stack) **Kütüphane Ödünç Takip ve Sosyal Okuma Platformu**.
 
 ---
 ## Özellikler
@@ -106,13 +106,3 @@ Sisteme ilk kayıt olan kullanıcı otomatik olarak **Admin** rolü alır. Uygul
    ![Admin Paneli](docs/screenshots/admin-panel.png)
 
 ---
-
-## Yapay Zeka Aracı Kullanım Açıklaması
-
-Bu projenin geliştirme sürecinde **Gemini** yapay zekâ asistanından aşağıdaki konularda destek alınmıştır:
-- ASP.NET Core Web API, Entity Framework Core ve Redis Cache-Aside mimarisinin yapılandırılması,
-- Hata ayıklama (PostgreSQL/EF Core sorgu çeviri hataları, rota ve HTTP durum kodu düzenlemeleri),
-- Arayüz bileşenlerinin (Sosyal Akış, Admin İstatistik Paneli, Okuma Rafları) responsive ve koyu mod uyumlu olarak tasarlanması,
-- xUnit test senaryolarının ve `README.md` dokümantasyonunun hazırlanması.
-
-Üretilen tüm kodlar yerel ortamda çalıştırılarak test edilmiş, veritabanı ve API davranışları manuel olarak ve otomatik testlerle doğrulanmıştır.
